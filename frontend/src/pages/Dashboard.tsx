@@ -27,7 +27,7 @@ const getGreeting = () => {
 };
 
 export default function Dashboard() {
-  const { user, church } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [trend, setTrend] = useState<TrendPoint[]>([]);
@@ -48,20 +48,20 @@ export default function Dashboard() {
 
   const statCards = stats
     ? [
-        { label: "Total Members", value: stats.total_members, icon: "👥", color: "green" },
-        { label: "Active Members", value: stats.active_members, icon: "✅", color: "blue" },
-        { label: "Upcoming Events", value: stats.upcoming_events, icon: "📅", color: "purple" },
-        { label: "Events This Month", value: stats.events_this_month, icon: "🗓️", color: "cyan" },
-        { label: "Attendance Today", value: stats.attendance_today, icon: "🎯", color: "amber" },
-        { label: "Avg Weekly Attendance", value: stats.average_weekly_attendance, icon: "📊", color: "green" },
-        { label: "New Members This Month", value: stats.new_members_this_month, icon: "➕", color: "purple" },
+        { label: "Total Members", value: stats.total_members, color: "green" },
+        { label: "Active Members", value: stats.active_members, color: "blue" },
+        { label: "Upcoming Events", value: stats.upcoming_events, color: "purple" },
+        { label: "Events This Month", value: stats.events_this_month, color: "cyan" },
+        { label: "Attendance Today", value: stats.attendance_today, color: "amber" },
+        { label: "Avg Weekly Attendance", value: stats.average_weekly_attendance, color: "green" },
+        { label: "New Members This Month", value: stats.new_members_this_month, color: "purple" },
       ]
     : [];
 
   const quickActions = [
-    { label: "Add Member", desc: "Register a new church member", icon: "➕", to: "/members" },
-    { label: "Create Event", desc: "Schedule a church event", icon: "📅", to: "/events" },
-    { label: "Take Attendance", desc: "Mark attendance for an event", icon: "✅", to: "/attendance" },
+    { label: "Add Member", desc: "Register a new church member", to: "/members" },
+    { label: "Create Event", desc: "Schedule a church event", to: "/events" },
+    { label: "Take Attendance", desc: "Mark attendance for an event", to: "/attendance" },
   ];
 
   const filteredTrend = trend.slice(attendanceFilter === "week" ? -7 : attendanceFilter === "month" ? -30 : -365);
@@ -90,7 +90,7 @@ export default function Dashboard() {
     <div>
       <div className="welcome-section">
         <h1>{greeting}, {user?.full_name?.split(" ")[0]}!</h1>
-        <p>{church?.name} — Here's what's happening today.</p>
+        <p>Welcome back.</p>
         <div className="welcome-verse">{verse}</div>
       </div>
 
@@ -98,7 +98,6 @@ export default function Dashboard() {
         {statCards.map((card) => (
           <div className="stat-card" key={card.label}>
             <div className="stat-header">
-              <div className={`stat-icon ${card.color}`}>{card.icon}</div>
             </div>
             <div className="stat-label">{card.label}</div>
             <div className="stat-value">{card.value}</div>
@@ -112,7 +111,6 @@ export default function Dashboard() {
       <div className="quick-actions">
         {quickActions.map((action) => (
           <div className="quick-action-card" key={action.label} onClick={() => navigate(action.to)}>
-            <div className="quick-action-icon">{action.icon}</div>
             <div className="quick-action-info">
               <div className="quick-action-title">{action.label}</div>
               <div className="quick-action-desc">{action.desc}</div>
@@ -171,13 +169,12 @@ export default function Dashboard() {
                     fontSize: "12px",
                   }}
                 />
-                <Line type="monotone" dataKey="present" stroke="#2e7d4f" strokeWidth={2} dot={false} name="Present" />
+                <Line type="monotone" dataKey="present" stroke="#3282bd" strokeWidth={2} dot={false} name="Present" />
                 <Line type="monotone" dataKey="late" stroke="#f59e0b" strokeWidth={2} dot={false} name="Late" />
               </LineChart>
             </ResponsiveContainer>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon">📊</div>
               <p>No attendance records yet</p>
             </div>
           )}
@@ -212,7 +209,6 @@ export default function Dashboard() {
             </>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon">📅</div>
               <p>No upcoming activities yet.</p>
               <button className="btn btn-primary btn-sm" style={{ marginTop: 12 }} onClick={() => navigate("/events")}>
                 Create Event
@@ -250,12 +246,11 @@ export default function Dashboard() {
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="new_members" fill="#2e7d4f" name="New Members" />
+                <Bar dataKey="new_members" fill="#3282bd" name="New Members" />
               </BarChart>
             </ResponsiveContainer>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon">📈</div>
               <p>No membership data yet</p>
             </div>
           )}
@@ -279,7 +274,6 @@ export default function Dashboard() {
               ))
             ) : (
               <div className="empty-state">
-                <div className="empty-state-icon">📊</div>
                 <p>No event data yet</p>
               </div>
             )}

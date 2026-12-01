@@ -1,7 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import Layout, { Protected } from "./components/Layout";
+import InstallPrompt from "./components/InstallPrompt";
 import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import ForgotPassword from "./pages/ForgotPassword";
+import Account from "./pages/Account";
 import ChurchSetup from "./pages/ChurchSetup";
 import Dashboard from "./pages/Dashboard";
 import Members from "./pages/Members";
@@ -14,10 +18,21 @@ import Ministries from "./pages/Ministries";
 import Reports from "./pages/Reports";
 import Checkin from "./pages/Checkin";
 import { Users, ChurchSettings } from "./pages/Admin";
+import ConsoleLayout from "./pages/console/ConsoleLayout";
+import ConsoleOverview from "./pages/console/Overview";
+import RolesAccess from "./pages/console/RolesAccess";
+import { ConsoleUsers, ConsoleChurch } from "./pages/console/ConsolePages";
+import PortalLayout from "./pages/portal/PortalLayout";
+import PortalHome from "./pages/portal/Home";
+import PortalEvents from "./pages/portal/Events";
+import PortalAttendance from "./pages/portal/Attendance";
+import PortalProfile from "./pages/portal/Profile";
 
 function HomeRedirect() {
-  const { church, loading } = useAuth();
+  const { user, church, loading } = useAuth();
   if (loading) return <div className="loading-screen">Loading…</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === "member") return <Navigate to="/portal" replace />;
   if (!church) return <Navigate to="/setup" replace />;
   return <Dashboard />;
 }
@@ -26,8 +41,11 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <InstallPrompt />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/setup" element={<ChurchSetup />} />
           <Route path="/checkin" element={<Checkin />} />
           <Route
@@ -48,6 +66,31 @@ export default function App() {
             <Route path="/reports" element={<Reports />} />
             <Route path="/church" element={<ChurchSettings />} />
             <Route path="/users" element={<Users />} />
+            <Route path="/account" element={<Account />} />
+          </Route>
+          <Route
+            element={
+              <Protected>
+                <ConsoleLayout />
+              </Protected>
+            }
+          >
+            <Route path="/console" element={<ConsoleOverview />} />
+            <Route path="/console/users" element={<ConsoleUsers />} />
+            <Route path="/console/access" element={<RolesAccess />} />
+            <Route path="/console/church" element={<ConsoleChurch />} />
+          </Route>
+          <Route
+            element={
+              <Protected>
+                <PortalLayout />
+              </Protected>
+            }
+          >
+            <Route path="/portal" element={<PortalHome />} />
+            <Route path="/portal/events" element={<PortalEvents />} />
+            <Route path="/portal/attendance" element={<PortalAttendance />} />
+            <Route path="/portal/profile" element={<PortalProfile />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

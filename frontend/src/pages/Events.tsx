@@ -85,7 +85,10 @@ export default function Events() {
   return (
     <div>
       <div className="page-header">
-        <h2>Events & Activities</h2>
+        <div>
+          <h2>Events &amp; Activities</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Plan and track church gatherings</p>
+        </div>
         {canManage && <button className="btn btn-primary" onClick={openCreate}>+ New Event</button>}
       </div>
 

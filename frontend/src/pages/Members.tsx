@@ -78,7 +78,10 @@ export default function Members() {
   return (
     <div>
       <div className="page-header">
-        <h2>Members</h2>
+        <div>
+          <h2>Members</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Your church directory</p>
+        </div>
         {canManage && <button className="btn btn-primary" onClick={openCreate}>+ Add Member</button>}
       </div>
 

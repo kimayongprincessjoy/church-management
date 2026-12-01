@@ -93,7 +93,10 @@ export default function Schedules() {
   return (
     <div>
       <div className="page-header">
-        <h2>Recurring Schedules</h2>
+        <div>
+          <h2>Recurring Schedules</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Set up repeating activities</p>
+        </div>
         <div style={{ display: "flex", gap: 8 }}>
           {canManage && <button className="btn btn-gold" onClick={generate}>Generate Events (30 days)</button>}
           {canManage && <button className="btn btn-primary" onClick={openCreate}>+ New Schedule</button>}

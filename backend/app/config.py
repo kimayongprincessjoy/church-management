@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Church Management System"
+    app_name: str = "Churchgate"
     secret_key: str = "change-me-in-production"
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
@@ -17,6 +17,13 @@ class Settings(BaseSettings):
 
     # Public base URL used in QR payloads (e.g. https://cms.example.org)
     public_base_url: str = "http://localhost:5173"
+
+    # Email settings for OTP
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

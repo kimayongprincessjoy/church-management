@@ -38,8 +38,10 @@ class UserRole:
     SECRETARY = "secretary"
     ATTENDANCE_CHECKER = "attendance_checker"
     MINISTRY_LEADER = "ministry_leader"
+    MEMBER = "member"
 
-    ALL = [SUPER_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER]
+    ALL = [SUPER_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER, MEMBER]
+    STAFF = [SUPER_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER]
 
 
 class User(Base):
@@ -52,10 +54,12 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), default=UserRole.ATTENDANCE_CHECKER, index=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("members.id", ondelete="SET NULL"), index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     church: Mapped[Church | None] = relationship(back_populates="users")
+    member: Mapped["Member | None"] = relationship()
 
 
 class MemberCategory:
@@ -91,6 +95,7 @@ class Member(Base):
     gender: Mapped[str | None] = mapped_column(String(20))
     birthday: Mapped[date | None] = mapped_column(Date)
     phone: Mapped[str | None] = mapped_column(String(50))
+    email: Mapped[str | None] = mapped_column(String(200))
     address: Mapped[str | None] = mapped_column(String(500))
     emergency_contact: Mapped[str | None] = mapped_column(String(300))
     joined_date: Mapped[date | None] = mapped_column(Date)
@@ -227,6 +232,13 @@ class Attendance(Base):
 
     event: Mapped[ChurchEvent] = relationship()
     member: Mapped[Member | None] = relationship()
+
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class JobLog(Base):

@@ -1,16 +1,21 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
+import logo from "../assets/logo.png";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) navigate(user.role === "member" ? "/portal" : "/", { replace: true });
+  }, [user, navigate]);
 
   useEffect(() => {
     api.get<{ configured: boolean }>("/church/status").then((r) => setConfigured(r.data.configured));
@@ -32,9 +37,10 @@ export default function Login() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <h1>Church Management System</h1>
-        <p className="sub">Sign in to continue</p>
+      <div className="auth-card" style={{ maxWidth: 400 }}>
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <img src={logo} alt="Churchgate" style={{ width: 120, height: 120, borderRadius: 20 }} />
+        </div>
         <form onSubmit={submit}>
           <div className="field">
             <label>Username</label>
@@ -49,6 +55,10 @@ export default function Login() {
             {loading ? "Signing in…" : "Sign In"}
           </button>
         </form>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: ".85rem" }}>
+          <Link to="/forgot-password">Forgot your password?</Link>
+          <Link to="/signup">Sign up</Link>
+        </div>
         {configured === false && (
           <p className="sub" style={{ marginTop: 20 }}>
             First time? <a href="/setup">Set up your church</a>

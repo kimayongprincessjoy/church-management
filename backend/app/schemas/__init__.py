@@ -41,12 +41,41 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=200)
+    username: str = Field(min_length=3, max_length=100)
+    password: str = Field(min_length=8)
+    phone: str | None = None
+    email: EmailStr | None = None
+
+
+class ForgotPasswordRequest(BaseModel):
+    username: str
+
+
+class VerifyOtpRequest(BaseModel):
+    username: str
+    otp_code: str
+
+
+class ResetPasswordRequest(BaseModel):
+    username: str
+    otp_code: str
+    new_password: str = Field(min_length=8)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=100)
-    email: EmailStr
+    email: EmailStr | None = None
     full_name: str
     password: str = Field(min_length=8)
     role: str
+    member_id: int | None = None
 
 
 class UserRead(BaseModel):
@@ -58,6 +87,7 @@ class UserRead(BaseModel):
     role: str
     is_active: bool
     church_id: int | None
+    member_id: int | None = None
 
 
 class UserUpdate(BaseModel):
@@ -77,6 +107,7 @@ class MemberBase(BaseModel):
     gender: str | None = None
     birthday: date | None = None
     phone: str | None = None
+    email: EmailStr | None = None
     address: str | None = None
     emergency_contact: str | None = None
     joined_date: date | None = None
@@ -267,3 +298,45 @@ class AttendanceSummary(BaseModel):
     excused: int = 0
     visitors: int = 0
     total: int = 0
+
+
+# ---------- Member portal ----------
+
+class MemberProfileUpdate(BaseModel):
+    first_name: str | None = Field(default=None, min_length=1, max_length=100)
+    last_name: str | None = Field(default=None, max_length=100)
+    phone: str | None = None
+    email: EmailStr | None = None
+    address: str | None = None
+    emergency_contact: str | None = None
+
+
+class PortalMemberRead(MemberRead):
+    pass
+
+
+class PortalAttendanceItem(BaseModel):
+    id: int
+    event_id: int
+    event_title: str
+    event_start: datetime
+    status: str
+    checked_at: datetime
+    remarks: str | None
+
+
+class PortalAttendanceStats(BaseModel):
+    month_percent: float = 0
+    present: int = 0
+    absent: int = 0
+    late: int = 0
+    excused: int = 0
+    total: int = 0
+
+
+class PortalHome(BaseModel):
+    member: PortalMemberRead
+    username: str
+    upcoming_events: list[EventRead]
+    ministries: list[MinistryRead]
+    attendance_stats: PortalAttendanceStats

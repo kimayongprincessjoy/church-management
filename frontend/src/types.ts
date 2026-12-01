@@ -7,14 +7,38 @@ export interface Church {
 export interface User {
   id: number; username: string; email: string; full_name: string;
   role: string; is_active: boolean; church_id: number | null;
+  member_id?: number | null;
 }
 
 export interface Member {
   id: number; first_name: string; last_name: string; full_name: string;
   category: string; status: string; gender?: string | null;
-  birthday?: string | null; phone?: string | null; address?: string | null;
+  birthday?: string | null; phone?: string | null; email?: string | null;
+  address?: string | null;
   emergency_contact?: string | null; joined_date?: string | null;
   photo_url?: string | null; qr_token: string; notes?: string | null;
+}
+
+export interface PortalHome {
+  member: Member;
+  username: string;
+  upcoming_events: ChurchEvent[];
+  ministries: Ministry[];
+  attendance_stats: {
+    month_percent: number; present: number; absent: number;
+    late: number; excused: number; total: number;
+  };
+}
+
+export interface PortalAttendanceItem {
+  id: number; event_id: number; event_title: string; event_start: string;
+  status: string; checked_at: string; remarks?: string | null;
+}
+
+export interface AccessMatrix {
+  areas: string[];
+  groups: string[];
+  matrix: Record<string, Record<string, boolean>>;
 }
 
 export interface MemberListItem {

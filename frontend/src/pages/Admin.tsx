@@ -27,7 +27,12 @@ export function Users() {
 
   return (
     <div>
-      <div className="page-header"><h2>User Accounts</h2></div>
+      <div className="page-header">
+        <div>
+          <h2>User Accounts</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Manage who can sign in</p>
+        </div>
+      </div>
       <div className="grid-2">
         <div className="card">
           <h3>Users</h3>

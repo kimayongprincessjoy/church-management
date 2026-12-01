@@ -92,7 +92,10 @@ export default function Ministries() {
   return (
     <div>
       <div className="page-header">
-        <h2>Ministries & Departments</h2>
+        <div>
+          <h2>Ministries &amp; Departments</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Organize teams and their rosters</p>
+        </div>
         {canManage && <button className="btn btn-primary" onClick={openCreate}>+ New Ministry</button>}
       </div>
 

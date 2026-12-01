@@ -67,7 +67,12 @@ export default function Attendance() {
 
   return (
     <div>
-      <div className="page-header"><h2>Attendance Check-in</h2></div>
+      <div className="page-header">
+        <div>
+          <h2>Attendance Check-in</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Choose an event, then check people in</p>
+        </div>
+      </div>
 
       <div className="card">
         <div className="toolbar">

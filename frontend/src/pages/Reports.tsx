@@ -43,7 +43,12 @@ export default function Reports() {
 
   return (
     <div>
-      <div className="page-header"><h2>Reports & Analytics</h2></div>
+      <div className="page-header">
+        <div>
+          <h2>Reports &amp; Analytics</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Attendance records by date range</p>
+        </div>
+      </div>
 
       <div className="card">
         <div className="toolbar">

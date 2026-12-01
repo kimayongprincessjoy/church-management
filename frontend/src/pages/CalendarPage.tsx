@@ -49,7 +49,10 @@ export default function CalendarPage() {
   return (
     <div>
       <div className="page-header">
-        <h2>{MONTH_NAMES[cursor.getMonth()]} {cursor.getFullYear()}</h2>
+        <div>
+          <h2>{MONTH_NAMES[cursor.getMonth()]} {cursor.getFullYear()}</h2>
+          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Monthly view of church activities</p>
+        </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <div className="btn-row" style={{ marginTop: 0 }}>
             <button className="btn btn-ghost btn-sm" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}>Previous</button>
