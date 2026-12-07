@@ -1,4 +1,4 @@
-# Church Management System
+g# Church Management System
 
 A full-stack church management system: **React** frontend, **FastAPI** backend,
 **SQLAlchemy** ORM, **MySQL** (production) / **SQLite** (dev & tests), JWT auth,

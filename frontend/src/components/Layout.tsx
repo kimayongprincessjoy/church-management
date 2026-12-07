@@ -110,8 +110,14 @@ export default function Layout() {
                 }
               }}
               aria-label="Toggle sidebar"
+              aria-expanded={window.innerWidth <= 860 ? sidebarOpen : !sidebarCollapsed}
+              title="Toggle menu"
             >
-              Menu
+              <span className="hamburger-icon" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
             </button>
             <form className="search-bar" onSubmit={handleSearch}>
               <input
