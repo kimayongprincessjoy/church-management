@@ -11,7 +11,7 @@ from ..services.occurrences import upcoming_occurrences
 
 router = APIRouter(prefix="/api/schedules", tags=["schedules"])
 
-MANAGE_ROLES = (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
+MANAGE_ROLES = (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
 VIEW_ROLES = MANAGE_ROLES + (UserRole.ATTENDANCE_CHECKER, UserRole.MINISTRY_LEADER)
 
 

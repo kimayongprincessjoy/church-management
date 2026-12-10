@@ -17,9 +17,9 @@ from ..schemas import AttendanceMark, AttendanceRead, AttendanceSummary, Visitor
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 
-CHECK_ROLES = (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY,
+CHECK_ROLES = (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY,
                UserRole.ATTENDANCE_CHECKER, UserRole.MINISTRY_LEADER)
-EDIT_ROLES = (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
+EDIT_ROLES = (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
 
 
 def _check_view(user: User):

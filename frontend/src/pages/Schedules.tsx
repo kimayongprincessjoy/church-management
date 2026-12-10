@@ -4,7 +4,7 @@ import { useAuth } from "../auth";
 import type { ChurchEvent, Schedule, ScheduleOccurrence } from "../types";
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const MANAGE_ROLES = ["super_admin", "pastor", "secretary"];
+const MANAGE_ROLES = ["church_admin", "system_admin", "pastor", "secretary"];
 
 const emptyForm = {
   name: "", description: "", recurrence: "weekly", day_of_week: "6", day_of_month: "1",

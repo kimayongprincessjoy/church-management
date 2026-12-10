@@ -9,11 +9,16 @@ from ..schemas import MinistryCreate, MinistryMemberIn, MinistryRead, MinistryUp
 
 router = APIRouter(prefix="/api/ministries", tags=["ministries"])
 
-MANAGE_ROLES = (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY, UserRole.MINISTRY_LEADER)
+MANAGE_ROLES = (
+    UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR,
+    UserRole.SECRETARY, UserRole.MINISTRY_LEADER,
+)
 
 
 def _check_manage(user: User, ministry: Ministry | None = None):
-    if user.role in (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY):
+    if user.role in (
+        UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY,
+    ):
         return
     if user.role == UserRole.MINISTRY_LEADER and ministry is not None:
         # ministry leaders may only manage ministries they lead
@@ -75,7 +80,9 @@ def update_ministry(
 
 @router.delete("/{ministry_id}", status_code=204)
 def delete_ministry(ministry_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role not in (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY):
+    if user.role not in (
+        UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY,
+    ):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     church_id = get_church_id(user, db)
     m = db.get(Ministry, ministry_id)

@@ -11,10 +11,11 @@ class ChurchBase(BaseModel):
     address: str | None = None
     denomination: str | None = None
     phone: str | None = None
-    email: str | None = EmailStr
+    email: EmailStr | None = None
     pastor_name: str | None = None
     description: str | None = None
     founded_date: date | None = None
+    is_public: bool = True
 
 
 class ChurchRead(ChurchBase):
@@ -27,6 +28,55 @@ class ChurchSetup(ChurchBase):
     admin_email: EmailStr
     admin_password: str = Field(min_length=8)
     admin_full_name: str
+
+
+class ChurchOption(BaseModel):
+    id: int
+    name: str
+
+
+class ChurchInviteCode(BaseModel):
+    code: str
+
+
+class SystemChurchCreate(ChurchBase):
+    admin_username: str = Field(min_length=3, max_length=100)
+    admin_email: EmailStr
+    admin_password: str = Field(min_length=8)
+    admin_full_name: str = Field(min_length=1, max_length=200)
+
+
+class SystemChurchSummary(ChurchRead):
+    user_count: int
+    member_count: int
+
+
+class SystemChurchAlert(BaseModel):
+    id: int
+    name: str
+
+
+class SystemPendingInvitation(BaseModel):
+    id: int
+    church_name: str
+    email: EmailStr
+    full_name: str
+    role: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class SystemRecentActivity(BaseModel):
+    church_id: int
+    church_name: str
+    message: str
+    occurred_at: datetime
+
+
+class SystemOverviewRead(BaseModel):
+    churches_without_admin: list[SystemChurchAlert]
+    pending_invitations: list[SystemPendingInvitation]
+    recent_activity: list[SystemRecentActivity]
 
 
 # ---------- Auth / Users ----------
@@ -47,6 +97,8 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8)
     phone: str | None = None
     email: EmailStr | None = None
+    church_id: int | None = None
+    church_invite_code: str | None = Field(default=None, min_length=8, max_length=100)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -84,6 +136,7 @@ class UserRead(BaseModel):
     username: str
     email: str
     full_name: str
+    profile_photo_url: str | None = None
     role: str
     is_active: bool
     church_id: int | None
@@ -96,6 +149,40 @@ class UserUpdate(BaseModel):
     role: str | None = None
     is_active: bool | None = None
     password: str | None = Field(default=None, min_length=8)
+
+
+class UserInvitationCreate(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=1, max_length=200)
+    role: str
+
+
+class UserInvitationRead(BaseModel):
+    id: int
+    church_id: int
+    email: EmailStr
+    full_name: str
+    role: str
+    created_at: datetime
+    expires_at: datetime
+
+
+class UserInvitationCreated(UserInvitationRead):
+    token: str
+
+
+class UserInvitationDetails(BaseModel):
+    email: EmailStr
+    full_name: str
+    role: str
+    church_name: str
+    expires_at: datetime
+
+
+class UserInvitationAccept(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    username: str = Field(min_length=3, max_length=100)
+    password: str = Field(min_length=8)
 
 
 # ---------- Members ----------

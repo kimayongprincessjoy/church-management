@@ -27,21 +27,25 @@ class Church(Base):
     pastor_name: Mapped[str | None] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     founded_date: Mapped[date | None] = mapped_column(Date)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    invite_code_hash: Mapped[str | None] = mapped_column(String(64))
 
     users: Mapped[list["User"]] = relationship(back_populates="church", cascade="all, delete-orphan")
     members: Mapped[list["Member"]] = relationship(back_populates="church", cascade="all, delete-orphan")
 
 
 class UserRole:
-    SUPER_ADMIN = "super_admin"
+    SYSTEM_ADMIN = "system_admin"
+    CHURCH_ADMIN = "church_admin"
     PASTOR = "pastor"
     SECRETARY = "secretary"
     ATTENDANCE_CHECKER = "attendance_checker"
     MINISTRY_LEADER = "ministry_leader"
     MEMBER = "member"
 
-    ALL = [SUPER_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER, MEMBER]
-    STAFF = [SUPER_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER]
+    ALL = [SYSTEM_ADMIN, CHURCH_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER, MEMBER]
+    CHURCH_ROLES = [CHURCH_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER, MEMBER]
+    STAFF = [CHURCH_ADMIN, PASTOR, SECRETARY, ATTENDANCE_CHECKER, MINISTRY_LEADER]
 
 
 class User(Base):
@@ -52,6 +56,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    profile_photo_url: Mapped[str | None] = mapped_column(String(500))
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), default=UserRole.ATTENDANCE_CHECKER, index=True)
     member_id: Mapped[int | None] = mapped_column(ForeignKey("members.id", ondelete="SET NULL"), index=True)
@@ -60,6 +65,30 @@ class User(Base):
 
     church: Mapped[Church | None] = relationship(back_populates="users")
     member: Mapped["Member | None"] = relationship()
+
+    @property
+    def active_church_id(self) -> int | None:
+        return self.__dict__.get("_active_church_id")
+
+    @active_church_id.setter
+    def active_church_id(self, church_id: int | None):
+        self.__dict__["_active_church_id"] = church_id
+
+
+class ChurchInvitation(Base):
+    __tablename__ = "church_invitations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    church_id: Mapped[int] = mapped_column(ForeignKey("churches.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    role: Mapped[str] = mapped_column(String(50), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class MemberCategory:

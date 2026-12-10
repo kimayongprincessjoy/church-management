@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .api import (
     access,
@@ -16,6 +17,7 @@ from .api import (
     members,
     ministries,
     schedules,
+    system,
 )
 from .config import settings
 from .database import Base, engine
@@ -45,14 +47,28 @@ def _migrate_columns():
     insp = inspect(engine)
     migrations = [
         ("users", "member_id", "ALTER TABLE users ADD COLUMN member_id INTEGER"),
+        ("users", "profile_photo_url", "ALTER TABLE users ADD COLUMN profile_photo_url VARCHAR(500)"),
         ("members", "email", "ALTER TABLE members ADD COLUMN email VARCHAR(200)"),
+        ("churches", "is_public", "ALTER TABLE churches ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT 1"),
+        ("churches", "invite_code_hash", "ALTER TABLE churches ADD COLUMN invite_code_hash VARCHAR(64)"),
     ]
     with engine.begin() as conn:
+        table_names = set(insp.get_table_names())
+        columns_by_table = {}
         for table, column, ddl in migrations:
-            if table in insp.get_table_names():
-                cols = {c["name"] for c in insp.get_columns(table)}
-                if column not in cols:
+            if table in table_names:
+                columns = columns_by_table.setdefault(
+                    table,
+                    {c["name"] for c in insp.get_columns(table)},
+                )
+                if column not in columns:
                     conn.execute(text(ddl))
+                    columns.add(column)
+        if "users" in insp.get_table_names():
+            conn.execute(text(
+                "UPDATE users SET role = CASE WHEN church_id IS NULL "
+                "THEN 'system_admin' ELSE 'church_admin' END WHERE role = 'super_admin'"
+            ))
 
 
 # Initialize FastAPI application
@@ -62,6 +78,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+profile_photo_dir = auth.PROFILE_PHOTO_DIR
+profile_photo_dir.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/api/uploads/profile-photos",
+    StaticFiles(directory=profile_photo_dir),
+    name="profile-photos",
+)
 
 # CORS configuration
 app.add_middleware(
@@ -85,6 +108,7 @@ app.include_router(attendance.router)
 app.include_router(dashboard.router)
 app.include_router(member.router)
 app.include_router(access.router)
+app.include_router(system.router)
 
 
 # Root endpoint

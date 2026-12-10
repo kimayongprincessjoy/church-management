@@ -9,7 +9,7 @@ from ..schemas import MemberCreate, MemberListItem, MemberRead, MemberUpdate
 
 router = APIRouter(prefix="/api/members", tags=["members"])
 
-MANAGE_ROLES = (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
+MANAGE_ROLES = (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
 VIEW_ROLES = MANAGE_ROLES + (UserRole.MINISTRY_LEADER,)
 
 
@@ -103,8 +103,8 @@ def update_member(
 
 @router.delete("/{member_id}", status_code=204)
 def delete_member(member_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != UserRole.SUPER_ADMIN:
-        raise HTTPException(status_code=403, detail="Super administrator only")
+    if user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN):
+        raise HTTPException(status_code=403, detail="Church administrator only")
     church_id = get_church_id(user, db)
     member = db.get(Member, member_id)
     if not member or member.church_id != church_id:

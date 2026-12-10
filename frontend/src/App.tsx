@@ -3,9 +3,12 @@ import { AuthProvider, useAuth } from "./auth";
 import Layout, { Protected } from "./components/Layout";
 import InstallPrompt from "./components/InstallPrompt";
 import Login from "./pages/Login";
+import DownloadPage from "./pages/DownloadPage";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
+import AcceptInvitation from "./pages/AcceptInvitation";
 import Account from "./pages/Account";
+import LegalPage from "./pages/LegalPage";
 import ChurchSetup from "./pages/ChurchSetup";
 import Dashboard from "./pages/Dashboard";
 import Members from "./pages/Members";
@@ -21,7 +24,7 @@ import { Users, ChurchSettings } from "./pages/Admin";
 import ConsoleLayout from "./pages/console/ConsoleLayout";
 import ConsoleOverview from "./pages/console/Overview";
 import RolesAccess from "./pages/console/RolesAccess";
-import { ConsoleUsers, ConsoleChurch } from "./pages/console/ConsolePages";
+import ConsoleChurches from "./pages/console/Churches";
 import PortalLayout from "./pages/portal/PortalLayout";
 import PortalHome from "./pages/portal/Home";
 import PortalEvents from "./pages/portal/Events";
@@ -33,6 +36,10 @@ function HomeRedirect() {
   if (loading) return <div className="loading-screen">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role === "member") return <Navigate to="/portal" replace />;
+  if (user.role === "system_admin") {
+    if (!church) return <Navigate to="/console" replace />;
+    return <Dashboard />;
+  }
   if (!church) return <Navigate to="/setup" replace />;
   return <Dashboard />;
 }
@@ -44,10 +51,14 @@ export default function App() {
         <InstallPrompt />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/download" element={<DownloadPage />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/accept-invite" element={<AcceptInvitation />} />
           <Route path="/setup" element={<ChurchSetup />} />
           <Route path="/checkin" element={<Checkin />} />
+          <Route path="/privacy-policy" element={<LegalPage document="privacy" />} />
+          <Route path="/terms-of-service" element={<LegalPage document="terms" />} />
           <Route
             element={
               <Protected>
@@ -66,6 +77,7 @@ export default function App() {
             <Route path="/reports" element={<Reports />} />
             <Route path="/church" element={<ChurchSettings />} />
             <Route path="/users" element={<Users />} />
+            <Route path="/access" element={<RolesAccess />} />
             <Route path="/account" element={<Account />} />
           </Route>
           <Route
@@ -76,9 +88,9 @@ export default function App() {
             }
           >
             <Route path="/console" element={<ConsoleOverview />} />
-            <Route path="/console/users" element={<ConsoleUsers />} />
-            <Route path="/console/access" element={<RolesAccess />} />
-            <Route path="/console/church" element={<ConsoleChurch />} />
+            <Route path="/console/churches" element={<ConsoleChurches />} />
+            <Route path="/console/account" element={<Account />} />
+            <Route path="/console/church" element={<Navigate to="/console/churches" replace />} />
           </Route>
           <Route
             element={

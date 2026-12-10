@@ -1,16 +1,18 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Member, User, UserRole
+from ..models import Church, Member, User, UserRole
 from .security import decode_access_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
+    request: Request,
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
 ) -> User:
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -23,6 +25,16 @@ def get_current_user(
     user = db.get(User, int(payload["sub"]))
     if not user or not user.is_active:
         raise exc
+    if user.role == UserRole.SYSTEM_ADMIN:
+        selected_church = request.headers.get("X-Church-ID")
+        if selected_church:
+            try:
+                church_id = int(selected_church)
+            except ValueError as err:
+                raise HTTPException(status_code=400, detail="Invalid church context") from err
+            if not db.get(Church, church_id):
+                raise HTTPException(status_code=404, detail="Church not found")
+            user.active_church_id = church_id
     return user
 
 
@@ -37,14 +49,14 @@ def require_roles(*roles: str):
 
 def get_church_id(user: User, db: Session) -> int:
     """Resolve the church context for the current user."""
+    if user.role == UserRole.SYSTEM_ADMIN:
+        church_id = user.active_church_id
+        if church_id is None:
+            raise HTTPException(status_code=400, detail="Select a church in the system console first")
+        return church_id
     if user.church_id:
         return user.church_id
-    from ..models import Church
-
-    church = db.query(Church).first()
-    if not church:
-        raise HTTPException(status_code=400, detail="Church is not set up yet")
-    return church.id
+    raise HTTPException(status_code=403, detail="This account is not assigned to a church")
 
 
 def resolve_member(db: Session, church_id: int, member_ref: str | int) -> Member:

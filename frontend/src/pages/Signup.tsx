@@ -1,15 +1,51 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { errMsg } from "../api";
 import { useAuth } from "../auth";
 import logo from "../assets/logo.png";
+import type { ChurchOption } from "../types";
 
 export default function Signup() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ full_name: "", username: "", password: "", confirm: "", phone: "", email: "" });
+  const [form, setForm] = useState({
+    full_name: "", username: "", password: "", confirm: "", phone: "", email: "",
+  });
+  const [churchSearch, setChurchSearch] = useState("");
+  const [churches, setChurches] = useState<ChurchOption[]>([]);
+  const [selectedChurch, setSelectedChurch] = useState<ChurchOption | null>(null);
+  const [inviteCode, setInviteCode] = useState("");
+  const [loadingChurches, setLoadingChurches] = useState(false);
+  const [churchLookupError, setChurchLookupError] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const query = churchSearch.trim();
+    if (selectedChurch || query.length < 2) return;
+
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      api.get<ChurchOption[]>("/church/options", { params: { q: query } })
+        .then(({ data }) => {
+          if (active) setChurches(data);
+        })
+        .catch((err) => {
+          if (active) {
+            setChurches([]);
+            setChurchLookupError(errMsg(err, "Could not search churches"));
+          }
+        })
+        .finally(() => {
+          if (active) setLoadingChurches(false);
+        });
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [churchSearch, selectedChurch]);
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -21,6 +57,10 @@ export default function Signup() {
       setError("Passwords do not match");
       return;
     }
+    if (!selectedChurch && !inviteCode.trim()) {
+      setError("Search for a public church or enter a private church invite code");
+      return;
+    }
     setLoading(true);
     try {
       await api.post("/auth/register", {
@@ -29,6 +69,8 @@ export default function Signup() {
         password: form.password,
         phone: form.phone || null,
         email: form.email || null,
+        church_id: selectedChurch?.id ?? null,
+        church_invite_code: selectedChurch ? null : inviteCode.trim() || null,
       });
       await login(form.username, form.password);
       navigate("/portal");
@@ -48,6 +90,68 @@ export default function Signup() {
         <form onSubmit={submit}>
           <div className="form-grid">
             <div className="field full"><label>Full Name *</label><input value={form.full_name} onChange={set("full_name")} required /></div>
+            <div className="field full">
+              <label htmlFor="church-search">Search for your church</label>
+              <input
+                id="church-search"
+                value={churchSearch}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setChurchSearch(value);
+                  setSelectedChurch(null);
+                  setInviteCode("");
+                  setChurches([]);
+                  setLoadingChurches(value.trim().length >= 2);
+                  setChurchLookupError("");
+                }}
+                placeholder="Type at least 2 characters"
+                autoComplete="off"
+                aria-autocomplete="list"
+                aria-expanded={churches.length > 0}
+                aria-controls="church-search-results"
+              />
+              {selectedChurch && <div className="sub">Selected: {selectedChurch.name}</div>}
+              {loadingChurches && <div className="sub">Searching public churches…</div>}
+              {churchLookupError && <div className="error-text">{churchLookupError}</div>}
+              {!loadingChurches && churchSearch.trim().length >= 2 && !selectedChurch && !churchLookupError && churches.length === 0 && (
+                <div className="sub">No public churches found. If your church is private, use its invite code below.</div>
+              )}
+              {churches.length > 0 && (
+                <div id="church-search-results" role="listbox" className="church-search-results">
+                  {churches.map((church) => (
+                    <button
+                      key={church.id}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => {
+                        setSelectedChurch(church);
+                        setChurchSearch(church.name);
+                        setChurches([]);
+                        setInviteCode("");
+                      }}
+                    >
+                      {church.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="sub">Only public church names appear in search.</div>
+            </div>
+            <div className="field full">
+              <label htmlFor="church-invite-code">Private church invite code</label>
+              <input
+                id="church-invite-code"
+                value={inviteCode}
+                onChange={(event) => {
+                  setInviteCode(event.target.value);
+                  setSelectedChurch(null);
+                  setChurchSearch("");
+                  setError("");
+                }}
+                autoComplete="off"
+              />
+            </div>
             <div className="field"><label>Username *</label><input value={form.username} onChange={set("username")} required minLength={3} /></div>
             <div className="field"><label>Phone</label><input value={form.phone} onChange={set("phone")} /></div>
             <div className="field"><label>Password * (min 8)</label><input type="password" value={form.password} onChange={set("password")} required minLength={8} /></div>

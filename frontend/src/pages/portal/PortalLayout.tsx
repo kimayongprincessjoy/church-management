@@ -41,7 +41,13 @@ export default function PortalLayout() {
           <small>Member Portal</small>
         </div>
         <div className="portal-user">
-          <div className="portal-avatar">{user?.full_name?.charAt(0)?.toUpperCase() ?? "M"}</div>
+          <div className="portal-avatar">
+            {user?.profile_photo_url ? (
+              <img src={user.profile_photo_url} alt="" />
+            ) : (
+              user?.full_name?.charAt(0)?.toUpperCase() ?? "M"
+            )}
+          </div>
           <button
             className="btn btn-ghost btn-sm"
             style={{ color: "#fff", borderColor: "rgba(255,255,255,0.4)" }}

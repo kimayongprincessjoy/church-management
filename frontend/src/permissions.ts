@@ -17,13 +17,14 @@ export const AREA_LABELS: Record<string, string> = {
 };
 
 const GROUP_LABELS: Record<string, string> = {
-  super_admin: "Super Admin",
+  church_admin: "Church Admin",
+  system_admin: "System Admin",
   admin: "Admin",
   attendance_checker: "Attendance Checker",
 };
 
 export function roleGroup(role: string): string | null {
-  if (role === "super_admin") return "super_admin";
+  if (role === "system_admin" || role === "church_admin") return role;
   if (role === "attendance_checker") return "attendance_checker";
   if (["pastor", "secretary", "ministry_leader"].includes(role)) return "admin";
   return null;
@@ -68,7 +69,7 @@ export function usePermissions() {
   const can = (area: string): boolean => {
     if (!user) return false;
     const group = roleGroup(user.role);
-    if (group === "super_admin") return true;
+    if (group === "system_admin" || group === "church_admin") return true;
     if (!group || !matrix) return true; // fail-open until matrix loads
     return matrix.matrix[area]?.[group] ?? false;
   };

@@ -1,7 +1,7 @@
 {
   "name": "Churchgate",
   "short_name": "Churchgate",
-  "description": "Church Management System",
+  "description": "Manage church members, services, events, and attendance with Churchgate.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

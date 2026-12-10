@@ -8,6 +8,7 @@ interface AuthCtx {
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
+  updateUser: (user: User) => void;
   refreshChurch: () => Promise<void>;
 }
 
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (username: string, password: string) => {
+    sessionStorage.removeItem("activeChurchId");
     const res = await api.post("/auth/login/json", { username, password });
     localStorage.setItem("token", res.data.access_token);
     const me = await api.get<User>("/auth/me");
@@ -53,13 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    sessionStorage.removeItem("activeChurchId");
     localStorage.removeItem("token");
     setUser(null);
     setChurch(null);
   };
 
   return (
-    <Ctx.Provider value={{ user, church, loading, login, logout, refreshChurch: loadChurch }}>
+    <Ctx.Provider value={{ user, church, loading, login, logout, updateUser: setUser, refreshChurch: loadChurch }}>
       {children}
     </Ctx.Provider>
   );

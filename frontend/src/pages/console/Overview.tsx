@@ -1,59 +1,177 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api";
-import type { User } from "../../types";
+import type { SystemChurchSummary } from "../../types";
 
 export default function ConsoleOverview() {
   const navigate = useNavigate();
-  const [users, setUsers] = useState<User[]>([]);
+  const [churches, setChurches] = useState<SystemChurchSummary[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    api.get<User[]>("/users").then((r) => setUsers(r.data)).catch(() => {});
-  }, []);
+    let active = true;
+    const load = () => {
+      api.get<SystemChurchSummary[]>("/system/churches")
+        .then(({ data }) => {
+          if (!active) return;
+          setChurches(data);
+          setLoadError("");
+        })
+        .catch(() => {
+          if (active) setLoadError("Could not load the church directory. Please try again.");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    load();
+    const interval = window.setInterval(load, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [reloadCount]);
 
-  const count = (role: string) => users.filter((u) => u.role === role).length;
-  const stats = [
-    { label: "Total users", value: users.length },
-    { label: "Active accounts", value: users.filter((u) => u.is_active).length },
-    { label: "Super admins", value: count("super_admin") },
-    { label: "Admins", value: users.filter((u) => ["pastor", "secretary", "ministry_leader"].includes(u.role)).length },
-    { label: "Attendance checkers", value: count("attendance_checker") },
-    { label: "Members", value: count("member") },
-  ];
+  const totals = useMemo(
+    () => churches.reduce(
+      (result, church) => ({
+        users: result.users + church.user_count,
+        members: result.members + church.member_count,
+      }),
+      { users: 0, members: 0 },
+    ),
+    [churches],
+  );
+  const filteredChurches = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    return term ? churches.filter((church) => church.name.toLocaleLowerCase().includes(term)) : churches;
+  }, [churches, query]);
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="console-overview">
+      <div className="console-page-heading">
         <div>
-          <h2>Overview</h2>
-          <p style={{ color: "var(--muted)", margin: "4px 0 0" }}>Accounts and system settings at a glance</p>
+          <h1>System Overview</h1>
+          <p>Platform-wide view of churches and their accounts</p>
         </div>
+        <button className="btn btn-primary" onClick={() => navigate("/console/churches")}>
+          <span aria-hidden="true">+</span> New church
+        </button>
       </div>
-      <div className="console-stat-grid">
-        {stats.map((s) => (
-          <div className="console-stat" key={s.label}>
-            <div className="num">{s.value}</div>
-            <div className="lbl">{s.label}</div>
-          </div>
+
+      <section className="console-stat-grid" aria-label="Platform totals">
+        {[
+          { title: "Churches", value: churches.length, note: "Registered organizations", href: "#church-directory" },
+          { title: "User accounts", value: totals.users, note: "Logins", href: "#account-count" },
+          { title: "Members", value: totals.members, note: "Church members", href: "#member-count" },
+        ].map((stat) => (
+          <a className="console-stat" href={stat.href} key={stat.title}>
+            <span className="console-stat-label">{stat.title}</span>
+            <span className="console-stat-value">{loading ? <span className="console-skeleton console-number-skeleton" aria-label="Loading" /> : stat.value}</span>
+            <span className="console-stat-note">{stat.note}</span>
+          </a>
         ))}
-      </div>
-      <div className="grid-2">
-        <div className="card">
-          <h3>Add a user</h3>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>Create an admin or attendance checker</p>
-          <button className="btn btn-primary btn-sm" onClick={() => navigate("/console/users")}>Go to User Accounts →</button>
+      </section>
+
+      <section className="console-panel console-directory" id="church-directory" aria-labelledby="church-directory-title" aria-busy={loading}>
+        <div className="console-panel-heading">
+          <div>
+            <h2 id="church-directory-title">Churches</h2>
+            <p>{loading ? "Loading platform churches…" : `${churches.length} church${churches.length === 1 ? "" : "es"} in the platform`}</p>
+          </div>
+          <label className="console-search">
+            <span className="sr-only">Search churches</span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+              <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" strokeWidth="1.7" />
+              <path d="m13.2 13.2 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Search churches"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
         </div>
-        <div className="card">
-          <h3>Set role access</h3>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>Choose what each role can open</p>
-          <button className="btn btn-primary btn-sm" onClick={() => navigate("/console/access")}>Go to Roles &amp; Access →</button>
+
+        <div className="console-table-wrap">
+          <table className="console-table">
+            <thead>
+              <tr>
+                <th scope="col">Church name</th>
+                <th scope="col" id="member-count">Members</th>
+                <th scope="col" id="account-count">User accounts</th>
+                <th scope="col">Status</th>
+                <th scope="col">Date created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                [0, 1].map((row) => (
+                  <tr className="console-loading-row" key={row} aria-hidden="true">
+                    <td colSpan={5}><span className="console-skeleton" /></td>
+                  </tr>
+                ))
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={5} className="console-empty-state" role="alert">
+                    <strong>Church list unavailable</strong>
+                    <span>{loadError}</span>
+                    <button
+                      className="btn btn-ghost"
+                      onClick={() => {
+                        setLoading(true);
+                        setReloadCount((count) => count + 1);
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </td>
+                </tr>
+              ) : filteredChurches.length > 0 ? (
+                filteredChurches.map((church) => (
+                  <tr key={church.id}>
+                    <td data-label="Church name">
+                      <span className="console-church-name">{church.name}</span>
+                      <span className="console-church-meta">{church.is_public ? "Public listing" : "Private church"}</span>
+                    </td>
+                    <td data-label="Members">{church.member_count}</td>
+                    <td data-label="User accounts">{church.user_count}</td>
+                    <td data-label="Status">
+                      <span className={`console-status ${church.user_count > 0 ? "is-active" : "is-pending"}`}>
+                        <span aria-hidden="true" />
+                        {church.user_count > 0 ? "Active" : "Pending"}
+                      </span>
+                    </td>
+                    <td data-label="Date created" className="console-date-placeholder" title="Creation dates are not available in the current church summary">Not recorded</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="console-empty-state">
+                    {churches.length === 0 ? (
+                      <>
+                        <strong>No churches yet</strong>
+                        <span>Create the first church to get started.</span>
+                        <button className="btn btn-primary" onClick={() => navigate("/console/churches")}>+ New church</button>
+                      </>
+                    ) : (
+                      <>
+                        <strong>No matching churches</strong>
+                        <span>Try a different search term.</span>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-        <div className="card">
-          <h3>Church settings</h3>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>Update the church profile</p>
-          <button className="btn btn-primary btn-sm" onClick={() => navigate("/console/church")}>Go to Church Settings →</button>
-        </div>
-      </div>
+      </section>
+
     </div>
   );
 }

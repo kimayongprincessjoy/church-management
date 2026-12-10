@@ -13,7 +13,10 @@ class Settings(BaseSettings):
     # SQLite for local dev/tests: sqlite:///./church.db
     database_url: str = "sqlite:///./church.db"
 
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    cors_origins: str = (
+        "http://localhost:5173,http://localhost:3000,"
+        "tauri://localhost,http://tauri.localhost"
+    )
 
     # Public base URL used in QR payloads (e.g. https://cms.example.org)
     public_base_url: str = "http://localhost:5173"

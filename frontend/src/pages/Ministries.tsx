@@ -3,7 +3,7 @@ import api, { errMsg } from "../api";
 import { useAuth } from "../auth";
 import type { MemberListItem, Ministry, User } from "../types";
 
-const MANAGE_ROLES = ["super_admin", "pastor", "secretary", "ministry_leader"];
+const MANAGE_ROLES = ["church_admin", "system_admin", "pastor", "secretary", "ministry_leader"];
 
 interface MinistryMember { id: number; member_id: number; member_name: string; role_in_ministry?: string | null }
 

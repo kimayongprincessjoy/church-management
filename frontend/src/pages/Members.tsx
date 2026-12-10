@@ -6,7 +6,7 @@ import type { Member, MemberListItem } from "../types";
 
 const CATEGORIES = ["regular", "youth", "children", "church_worker", "ministry_leader", "visitor", "new_convert"];
 const STATUSES = ["active", "inactive", "deceased", "transferred"];
-const MANAGE_ROLES = ["super_admin", "pastor", "secretary"];
+const MANAGE_ROLES = ["church_admin", "system_admin", "pastor", "secretary"];
 
 const emptyForm = {
   first_name: "", last_name: "", category: "regular", status: "active",

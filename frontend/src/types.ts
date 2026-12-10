@@ -2,11 +2,53 @@ export interface Church {
   id: number; name: string; logo_url?: string | null; address?: string | null;
   denomination?: string | null; phone?: string | null; email?: string | null;
   pastor_name?: string | null; description?: string | null; founded_date?: string | null;
+  is_public: boolean;
+}
+
+export interface SystemChurchSummary extends Church {
+  user_count: number;
+  member_count: number;
+}
+
+export interface SystemOverviewData {
+  churches_without_admin: { id: number; name: string }[];
+  pending_invitations: {
+    id: number;
+    church_name: string;
+    email: string;
+    full_name: string;
+    role: string;
+    created_at: string;
+    expires_at: string;
+  }[];
+  recent_activity: {
+    church_id: number;
+    church_name: string;
+    message: string;
+    occurred_at: string;
+  }[];
+}
+
+export interface ChurchInvitation {
+  id: number;
+  church_id: number;
+  church_name?: string;
+  email: string;
+  full_name: string;
+  role: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface ChurchOption {
+  id: number;
+  name: string;
 }
 
 export interface User {
   id: number; username: string; email: string; full_name: string;
   role: string; is_active: boolean; church_id: number | null;
+  profile_photo_url?: string | null;
   member_id?: number | null;
 }
 

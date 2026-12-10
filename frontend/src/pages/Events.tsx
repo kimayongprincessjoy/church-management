@@ -5,7 +5,7 @@ import type { ChurchEvent, Ministry } from "../types";
 
 const CATEGORIES = ["worship", "fellowship", "study", "prayer", "outreach", "training", "special", "other"];
 const STATUSES = ["scheduled", "cancelled", "completed", "postponed"];
-const MANAGE_ROLES = ["super_admin", "pastor", "secretary"];
+const MANAGE_ROLES = ["church_admin", "system_admin", "pastor", "secretary"];
 
 const emptyForm = {
   title: "", description: "", category: "other", start_at: "", end_at: "",

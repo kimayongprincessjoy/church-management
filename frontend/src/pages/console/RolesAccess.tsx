@@ -54,7 +54,7 @@ export default function RolesAccess() {
             <thead>
               <tr>
                 <th style={{ textAlign: "left" }}>Area</th>
-                <th>Super Admin</th>
+                <th>Church Admin</th>
                 {data.groups.map((g) => (
                   <th key={g}>{groupLabel(g)}</th>
                 ))}

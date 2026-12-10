@@ -1,18 +1,25 @@
+import hashlib
 import secrets
+import uuid
+from io import BytesIO
+from pathlib import Path
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.security import OAuth2PasswordRequestForm
+from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..core.deps import get_church_id, get_current_user
 from ..core.security import create_access_token, hash_password, verify_password
 from ..database import get_db
-from ..models import Church, Member, User, UserRole
+from ..models import Church, ChurchInvitation, Member, User, UserRole
 from ..schemas import (
     ChangePasswordRequest, ChurchRead, ForgotPasswordRequest, LoginRequest,
     RegisterRequest, ResetPasswordRequest, Token, UserCreate, UserRead,
-    VerifyOtpRequest,
+    UserInvitationAccept, UserInvitationCreated, UserInvitationCreate,
+    UserInvitationDetails, UserInvitationRead, VerifyOtpRequest,
 )
 from ..services.email import send_otp_email
 
@@ -21,10 +28,27 @@ otp_store: dict[str, dict] = {}
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 users_router = APIRouter(prefix="/api/users", tags=["users"])
+PROFILE_PHOTO_DIR = Path(__file__).resolve().parents[2] / "uploads" / "profile_photos"
+PROFILE_PHOTO_URL_PREFIX = "/api/uploads/profile-photos/"
+MAX_PROFILE_PHOTO_SIZE = 5 * 1024 * 1024
+MAX_PROFILE_PHOTO_PIXELS = 20_000_000
 
 
 def _token_for(user: User) -> Token:
     return Token(access_token=create_access_token(str(user.id), {"role": user.role}))
+
+
+def _find_valid_invitation(db: Session, token: str) -> ChurchInvitation:
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    invitation = db.query(ChurchInvitation).filter(ChurchInvitation.token_hash == token_hash).first()
+    if (
+        not invitation
+        or invitation.accepted_at is not None
+        or invitation.revoked_at is not None
+        or invitation.expires_at <= datetime.utcnow()
+    ):
+        raise HTTPException(status_code=410, detail="Invitation is invalid, expired, or already used")
+    return invitation
 
 
 @router.post("/login", response_model=Token)
@@ -50,9 +74,20 @@ def login_json(body: LoginRequest, db: Session = Depends(get_db)):
 @router.post("/register", response_model=Token, status_code=201)
 def register(body: RegisterRequest, db: Session = Depends(get_db)):
     """Public member sign-up: creates a member record plus a portal login."""
-    church = db.query(Church).first()
+    if body.church_id is not None and body.church_invite_code:
+        raise HTTPException(status_code=400, detail="Choose a public church or use an invite code")
+    if body.church_invite_code:
+        code_hash = hashlib.sha256(body.church_invite_code.strip().upper().encode()).hexdigest()
+        church = db.query(Church).filter(Church.invite_code_hash == code_hash).first()
+    elif body.church_id is not None:
+        church = db.query(Church).filter(
+            Church.id == body.church_id,
+            Church.is_public.is_(True),
+        ).first()
+    else:
+        raise HTTPException(status_code=400, detail="Choose a public church or enter an invite code")
     if not church:
-        raise HTTPException(status_code=400, detail="Church is not set up yet")
+        raise HTTPException(status_code=404, detail="Church not found or invite code is invalid")
     if db.query(User).filter((User.username == body.username) | (User.email == (body.email or ""))).first():
         raise HTTPException(status_code=409, detail="Username or email already exists")
 
@@ -81,6 +116,50 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     return _token_for(user)
+
+
+@router.get("/invitations/{token}", response_model=UserInvitationDetails)
+def invitation_details(token: str, db: Session = Depends(get_db)):
+    invitation = _find_valid_invitation(db, token)
+    church = db.get(Church, invitation.church_id)
+    if not church:
+        raise HTTPException(status_code=410, detail="Invitation is invalid, expired, or already used")
+    return UserInvitationDetails(
+        email=invitation.email,
+        full_name=invitation.full_name,
+        role=invitation.role,
+        church_name=church.name,
+        expires_at=invitation.expires_at,
+    )
+
+
+@router.post("/invitations/accept", status_code=201)
+def accept_invitation(body: UserInvitationAccept, db: Session = Depends(get_db)):
+    invitation = _find_valid_invitation(db, body.token)
+    username = body.username.strip()
+    if len(username) < 3:
+        raise HTTPException(status_code=400, detail="Username must be at least 3 characters")
+    if db.query(User).filter(
+        (User.username == username) | (User.email == invitation.email)
+    ).first():
+        raise HTTPException(status_code=409, detail="Username or email already exists")
+
+    user = User(
+        church_id=invitation.church_id,
+        username=username,
+        email=invitation.email,
+        full_name=invitation.full_name,
+        hashed_password=hash_password(body.password),
+        role=invitation.role,
+    )
+    invitation.accepted_at = datetime.utcnow()
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Username or email already exists") from exc
+    return {"message": "Invitation accepted. You can now sign in."}
 
 
 @router.post("/forgot-password")
@@ -177,21 +256,188 @@ def me(user: User = Depends(get_current_user)):
     return user
 
 
+@router.post("/me/profile-photo", response_model=UserRead)
+async def upload_profile_photo(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    content = await file.read(MAX_PROFILE_PHOTO_SIZE + 1)
+    await file.close()
+    if len(content) > MAX_PROFILE_PHOTO_SIZE:
+        raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller")
+
+    try:
+        with Image.open(BytesIO(content)) as source:
+            if source.format not in {"JPEG", "PNG", "WEBP"}:
+                raise HTTPException(status_code=400, detail="Upload a JPEG, PNG, or WebP image")
+            if source.width * source.height > MAX_PROFILE_PHOTO_PIXELS:
+                raise HTTPException(status_code=400, detail="Image dimensions are too large")
+            source.load()
+            image = ImageOps.exif_transpose(source)
+            image.thumbnail((512, 512))
+            output = BytesIO()
+            image.convert("RGB").save(output, format="JPEG", quality=85, optimize=True)
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image") from exc
+
+    PROFILE_PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid.uuid4().hex}.jpg"
+    photo_path = PROFILE_PHOTO_DIR / filename
+    photo_path.write_bytes(output.getvalue())
+
+    previous_url = user.profile_photo_url
+    user.profile_photo_url = f"{PROFILE_PHOTO_URL_PREFIX}{filename}"
+    try:
+        db.commit()
+        db.refresh(user)
+    except Exception:
+        photo_path.unlink(missing_ok=True)
+        raise
+
+    previous_path = _profile_photo_path(previous_url)
+    if previous_path and previous_path != photo_path:
+        previous_path.unlink(missing_ok=True)
+    return user
+
+
+@router.delete("/me/profile-photo", response_model=UserRead)
+def remove_profile_photo(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    previous_path = _profile_photo_path(user.profile_photo_url)
+    user.profile_photo_url = None
+    db.commit()
+    db.refresh(user)
+    if previous_path:
+        previous_path.unlink(missing_ok=True)
+    return user
+
+
+def _profile_photo_path(photo_url: str | None) -> Path | None:
+    if not photo_url or not photo_url.startswith(PROFILE_PHOTO_URL_PREFIX):
+        return None
+    filename = photo_url.removeprefix(PROFILE_PHOTO_URL_PREFIX)
+    if not filename or Path(filename).name != filename:
+        return None
+    return PROFILE_PHOTO_DIR / filename
+
+
 @router.get("/church", response_model=ChurchRead | None)
 def current_church(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     church_id = get_church_id(user, db)
     return db.get(Church, church_id)
 
 
-# ---------- User management (super admin only) ----------
+# ---------- Church user management ----------
+
+@users_router.get("/invitations", response_model=list[UserInvitationRead])
+def list_invitations(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    if user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN):
+        raise HTTPException(status_code=403, detail="Church administrator only")
+    church_id = get_church_id(user, db)
+    now = datetime.utcnow()
+    return (
+        db.query(ChurchInvitation)
+        .filter(
+            ChurchInvitation.church_id == church_id,
+            ChurchInvitation.accepted_at.is_(None),
+            ChurchInvitation.revoked_at.is_(None),
+            ChurchInvitation.expires_at > now,
+        )
+        .order_by(ChurchInvitation.created_at.desc())
+        .all()
+    )
+
+
+@users_router.post("/invitations", response_model=UserInvitationCreated, status_code=201)
+def create_invitation(
+    body: UserInvitationCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN):
+        raise HTTPException(status_code=403, detail="Church administrator only")
+    if body.role not in UserRole.STAFF:
+        raise HTTPException(status_code=400, detail=f"Invalid role. Allowed: {UserRole.STAFF}")
+    full_name = body.full_name.strip()
+    if not full_name:
+        raise HTTPException(status_code=400, detail="Full name is required")
+
+    church_id = get_church_id(user, db)
+    email = str(body.email).lower()
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="An account already uses this email")
+
+    now = datetime.utcnow()
+    existing_invitation = db.query(ChurchInvitation).filter(
+        ChurchInvitation.church_id == church_id,
+        ChurchInvitation.email == email,
+        ChurchInvitation.accepted_at.is_(None),
+        ChurchInvitation.revoked_at.is_(None),
+        ChurchInvitation.expires_at > now,
+    ).first()
+    if existing_invitation:
+        raise HTTPException(status_code=409, detail="A pending invitation already exists for this email")
+
+    token = secrets.token_urlsafe(32)
+    invitation = ChurchInvitation(
+        church_id=church_id,
+        email=email,
+        full_name=full_name,
+        role=body.role,
+        token_hash=hashlib.sha256(token.encode()).hexdigest(),
+        created_by_user_id=user.id,
+        created_at=now,
+        expires_at=now + timedelta(days=7),
+    )
+    db.add(invitation)
+    db.commit()
+    db.refresh(invitation)
+    return UserInvitationCreated(
+        id=invitation.id,
+        church_id=invitation.church_id,
+        email=invitation.email,
+        full_name=invitation.full_name,
+        role=invitation.role,
+        created_at=invitation.created_at,
+        expires_at=invitation.expires_at,
+        token=token,
+    )
+
+
+@users_router.delete("/invitations/{invitation_id}", status_code=204)
+def revoke_invitation(
+    invitation_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN):
+        raise HTTPException(status_code=403, detail="Church administrator only")
+    church_id = get_church_id(user, db)
+    invitation = db.query(ChurchInvitation).filter(
+        ChurchInvitation.id == invitation_id,
+        ChurchInvitation.church_id == church_id,
+        ChurchInvitation.accepted_at.is_(None),
+        ChurchInvitation.revoked_at.is_(None),
+    ).first()
+    if not invitation:
+        raise HTTPException(status_code=404, detail="Pending invitation not found")
+    invitation.revoked_at = datetime.utcnow()
+    db.commit()
+
 
 @users_router.get("", response_model=list[UserRead])
 def list_users(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-    if user.role != UserRole.SUPER_ADMIN:
-        raise HTTPException(status_code=403, detail="Super administrator only")
-    return db.query(User).filter(User.church_id == user.church_id).all()
+    if user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN):
+        raise HTTPException(status_code=403, detail="Church administrator only")
+    church_id = get_church_id(user, db)
+    return db.query(User).filter(User.church_id == church_id).all()
 
 
 @users_router.post("", response_model=UserRead, status_code=201)
@@ -200,13 +446,15 @@ def create_user(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if body.role not in UserRole.ALL:
-        raise HTTPException(status_code=400, detail=f"Invalid role. Allowed: {UserRole.ALL}")
+    if body.role not in UserRole.CHURCH_ROLES:
+        raise HTTPException(status_code=400, detail=f"Invalid role. Allowed: {UserRole.CHURCH_ROLES}")
     is_member = body.role == UserRole.MEMBER
-    if user.role != UserRole.SUPER_ADMIN and not (is_member and user.role in (UserRole.PASTOR, UserRole.SECRETARY)):
+    if user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN) and not (
+        is_member and user.role in (UserRole.PASTOR, UserRole.SECRETARY)
+    ):
         raise HTTPException(status_code=403, detail="Insufficient permissions")
-    if not is_member and user.role != UserRole.SUPER_ADMIN:
-        raise HTTPException(status_code=403, detail="Only a super administrator can create staff accounts")
+    if not is_member and user.role not in (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN):
+        raise HTTPException(status_code=403, detail="Only a church administrator can create staff accounts")
 
     church_id = get_church_id(user, db)
     if is_member:

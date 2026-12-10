@@ -1,6 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import api from "../api";
 import { useAuth } from "../auth";
 import logo from "../assets/logo.png";
 
@@ -11,16 +10,14 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [configured, setConfigured] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (user) navigate(user.role === "member" ? "/portal" : "/", { replace: true });
+    if (user) navigate(
+      user.role === "member" ? "/portal" : user.role === "system_admin" ? "/console" : "/",
+      { replace: true },
+    );
   }, [user, navigate]);
-
-  useEffect(() => {
-    api.get<{ configured: boolean }>("/church/status").then((r) => setConfigured(r.data.configured));
-  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -88,11 +85,12 @@ export default function Login() {
           <Link to="/forgot-password">Forgot your password?</Link>
           <Link to="/signup">Sign up</Link>
         </div>
-        {configured === false && (
-          <p className="sub" style={{ marginTop: 20 }}>
-            First time? <a href="/setup">Set up your church</a>
-          </p>
-        )}
+        <p className="sub" style={{ marginTop: 16, textAlign: "center" }}>
+          Need a workspace for your church? <Link to="/setup?mode=register">Register a Church</Link>
+        </p>
+        <p className="sub" style={{ marginTop: 8, textAlign: "center" }}>
+          Looking for desktop downloads? <Link to="/download">Explore the desktop app</Link>
+        </p>
       </div>
     </div>
   );

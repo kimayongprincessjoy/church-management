@@ -11,7 +11,7 @@ from ..schemas import EventCreate, EventRead, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
-MANAGE_ROLES = (UserRole.SUPER_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
+MANAGE_ROLES = (UserRole.CHURCH_ADMIN, UserRole.SYSTEM_ADMIN, UserRole.PASTOR, UserRole.SECRETARY)
 VIEW_ROLES = MANAGE_ROLES + (UserRole.ATTENDANCE_CHECKER, UserRole.MINISTRY_LEADER)
 
 

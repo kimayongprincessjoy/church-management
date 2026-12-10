@@ -49,7 +49,13 @@ export default function PortalProfile() {
 
       <div className="card">
         <div className="portal-profile-head">
-          <div className="portal-profile-avatar">{member?.full_name?.charAt(0)?.toUpperCase() ?? "M"}</div>
+          <div className="portal-profile-avatar">
+            {user?.profile_photo_url ? (
+              <img src={user.profile_photo_url} alt="" />
+            ) : (
+              member?.full_name?.charAt(0)?.toUpperCase() ?? "M"
+            )}
+          </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "1.1rem" }}>{member?.full_name ?? user?.full_name}</div>
             <div style={{ color: "var(--muted)", fontSize: ".85rem" }}>
