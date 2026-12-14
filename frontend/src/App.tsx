@@ -4,6 +4,7 @@ import Layout, { Protected } from "./components/Layout";
 import InstallPrompt from "./components/InstallPrompt";
 import Login from "./pages/Login";
 import DownloadPage from "./pages/DownloadPage";
+import UserManualPage from "./pages/UserManualPage";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
 import AcceptInvitation from "./pages/AcceptInvitation";
@@ -52,6 +53,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/download" element={<DownloadPage />} />
+          <Route path="/manual" element={<UserManualPage />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/accept-invite" element={<AcceptInvitation />} />

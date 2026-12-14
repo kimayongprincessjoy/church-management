@@ -1,48 +1,245 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import logo from "../assets/logo.png";
+import logoBeside from "../assets/churchgate-logo-beside.png";
+import logoBelow from "../assets/churchgate-logo-below.png";
 import "./DownloadPage.css";
 
+const releaseApiUrl =
+  "https://api.github.com/repos/kimayongprincessjoy/church-management/releases/latest";
+const releasesUrl =
+  "https://github.com/kimayongprincessjoy/church-management/releases/latest";
+
+type ReleaseAsset = {
+  name: string;
+  browser_download_url: string;
+};
+
+type Release = {
+  tag_name: string;
+  html_url: string;
+  assets: ReleaseAsset[];
+};
+
+type Theme = "dark" | "light";
+type PlatformName = "Windows" | "macOS";
+
 const platforms = [
-  { name: "Windows", detail: "Windows 10 and newer", symbol: "W" },
-  { name: "macOS", detail: "Desktop installer in preparation", symbol: "M" },
+  {
+    name: "Windows" as PlatformName,
+    symbol: "▦",
+    assetExtension: ".exe",
+    requirement: "Windows 10 or newer",
+    fileSize: "2.1 MB",
+  },
+  {
+    name: "macOS" as PlatformName,
+    symbol: "↓",
+    assetExtension: ".dmg",
+    requirement: "macOS 12 or newer",
+    fileSize: "3.08 MB",
+  },
 ];
 
-export default function DownloadPage() {
+const features = [
+  {
+    title: "People",
+    description: "Keep member profiles, contact details, and church records organized.",
+    icon: "people",
+    illustration: "people",
+  },
+  {
+    title: "Services & Events",
+    description: "Coordinate weekly services, activities, ministries, and schedules.",
+    icon: "calendar",
+    illustration: "calendar",
+  },
+  {
+    title: "Attendance",
+    description: "Mark attendance quickly and see participation trends at a glance.",
+    icon: "chart",
+    illustration: "attendance",
+  },
+  {
+    title: "Ministries",
+    description: "Manage ministry rosters, leaders, and responsibilities in one place.",
+    icon: "people",
+    illustration: "ministry",
+  },
+  {
+    title: "Reports",
+    description: "Review clear attendance and membership reports for better decisions.",
+    icon: "chart",
+    illustration: "reports",
+  },
+  {
+    title: "Volunteer Scheduling",
+    description: "Plan volunteers and rotations across services and activities.",
+    icon: "calendar",
+    illustration: "volunteers",
+    comingSoon: true,
+  },
+];
+
+const faqs = [
+  {
+    question: "Is my data secure?",
+    answer:
+      "Churchgate uses authenticated access and a protected cloud database. Your church data is separated from other churches, and only authorized roles can access it.",
+  },
+  {
+    question: "Does it work offline?",
+    answer:
+      "The desktop app requires internet access so it can synchronize changes, support multiple users, and keep cloud backups current.",
+  },
+  {
+    question: "Is it free?",
+    answer:
+      "You can start without a credit card. Pricing details will be shown before a paid plan is required.",
+  },
+  {
+    question: "What are the system requirements?",
+    answer:
+      "Windows 10 or newer and macOS 12 or newer are supported. An internet connection is required.",
+  },
+  {
+    question: "How do I register my church?",
+    answer:
+      "Choose Register a church, enter your church details, and create the first Church Admin account.",
+  },
+];
+
+function FeatureIcon({ name }: { name: string }) {
+  if (name === "calendar") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M8 3v4M16 3v4M3 10h18" />
+      </svg>
+    );
+  }
+  if (name === "chart") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20V7" />
+      </svg>
+    );
+  }
   return (
-    <div className="download-page">
-      <header className="download-header">
-        <Link className="download-brand" to="/download" aria-label="Churchgate home">
-          <img src={logo} alt="" />
-          <span>Churchgate</span>
-        </Link>
-        <nav className="download-nav" aria-label="Main navigation">
-          <a href="#features">Features</a>
-          <a href="#desktop">Desktop app</a>
-          <Link className="download-nav-cta" to="/login">Sign in <span aria-hidden="true">→</span></Link>
-        </nav>
-      </header>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="18" cy="9" r="2" />
+      <path d="M3 20c0-4 2.5-7 6-7s6 3 6 7M15 14c3 0 5 2 5 5" />
+    </svg>
+  );
+}
+
+function FeatureIllustration({ type }: { type: string }) {
+  return (
+    <div className={`feature-illustration feature-illustration-${type}`} aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
+function detectOS(): "Windows" | "macOS" {
+  const value = `${navigator.userAgent} ${navigator.platform}`.toLowerCase();
+  return value.includes("mac") ? "macOS" : "Windows";
+}
+
+function initialTheme(): Theme {
+  const saved = localStorage.getItem("churchgate-theme");
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+export default function DownloadPage() {
+  const [release, setRelease] = useState<Release | null>(null);
+  const [releaseError, setReleaseError] = useState(false);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [visitorOS] = useState<PlatformName>(detectOS);
+
+  useEffect(() => {
+    localStorage.setItem("churchgate-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch(releaseApiUrl, {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`GitHub release request failed (${response.status})`);
+        return response.json() as Promise<Release>;
+      })
+      .then((data) => {
+        if (active) setRelease(data);
+      })
+      .catch(() => {
+        if (active) setReleaseError(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const version = release?.tag_name.replace(/^desktop-v/, "") ?? "0.1.0";
+
+  return (
+    <div className="download-page" id="top" data-theme={theme}>
+      <div className="download-header-shell">
+        <header className="download-header">
+          <Link className="download-brand" to="/download" aria-label="Churchgate home">
+            <img className="download-header-logo" src={logoBeside} alt="Churchgate" />
+          </Link>
+          <nav className="download-nav" aria-label="Main navigation">
+            <a href="#top">Home</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#manual">User manual</a>
+          </nav>
+          <div className="download-header-actions">
+            <button
+              className="theme-toggle"
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-pressed={theme === "light"}
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
+            <Link className="download-register-link" to="/setup?mode=register">
+              Register a church
+            </Link>
+            <a className="download-header-download" href="#desktop">Download</a>
+          </div>
+        </header>
+      </div>
 
       <main>
         <section className="download-hero">
           <div className="download-hero-copy">
             <span className="download-eyebrow"><span /> CHURCH MANAGEMENT, SIMPLIFIED</span>
             <h1>Your church,<br />all together in <em>one place.</em></h1>
-            <p>
-              Keep your people, services, events, and attendance organized with a
-              calmer way to manage church life.
+            <p className="download-subheadline">
+              Save time on weekly church admin with members, services, attendance,
+              ministries, and reports in one calm workspace.
             </p>
             <div className="download-hero-actions">
-              <Link className="download-primary-button" to="/login">
-                Open Churchgate <span aria-hidden="true">↗</span>
-              </Link>
-              <a className="download-secondary-button" href="#desktop">Explore desktop app</a>
+              <a className="download-primary-button" href="#desktop">
+                Download Churchgate <span aria-hidden="true">↓</span>
+              </a>
+              <a className="download-secondary-button" href="#how-it-works">Explore features</a>
             </div>
+            <p className="download-reassurance">Free to start · No credit card required</p>
             <div className="download-hero-note">
-              <span aria-hidden="true">✓</span> Use Churchgate in your browser today
+              <span aria-hidden="true">✓</span> Available for Windows and macOS
             </div>
           </div>
 
-          <div className="download-preview" role="img" aria-label="Illustration of the Churchgate dashboard">
+          <div className="download-preview" role="img" aria-label="Churchgate dashboard mockup with sample church data">
             <div className="preview-window-bar">
               <div className="preview-dots"><i /><i /><i /></div>
               <span>Churchgate <b>›</b> Overview</span>
@@ -64,21 +261,25 @@ export default function DownloadPage() {
                   <div className="preview-date">This week⌄</div>
                 </div>
                 <div className="preview-stat-row">
-                  <div><span>Members</span><strong>•••</strong><i>Member directory</i></div>
-                  <div><span>Upcoming events</span><strong>•••</strong><i>Plan together</i></div>
-                  <div><span>Attendance</span><strong>•••</strong><i>See participation</i></div>
+                  <div><span>Members</span><strong>248</strong><i>Member directory</i></div>
+                  <div><span>Upcoming events</span><strong>6</strong><i>Plan together</i></div>
+                  <div><span>Attendance</span><strong>82%</strong><i>Weekly average</i></div>
                 </div>
                 <div className="preview-lower-row">
                   <div className="preview-panel">
                     <b>Upcoming events</b><span>Keep services and activities in view.</span>
                     <div className="preview-event"><i /> Sunday service <small>WEEKLY</small></div>
-                    <div className="preview-event"><i /> Midweek gathering <small>THIS WEEK</small></div>
-                    <div className="preview-event"><i /> Community outreach <small>UPCOMING</small></div>
+                    <div className="preview-event"><i /> Youth fellowship <small>FRIDAY</small></div>
+                    <div className="preview-event"><i /> Community outreach <small>SATURDAY</small></div>
                   </div>
                   <div className="preview-panel preview-activity">
-                    <b>Church activity</b><span>A clearer view of your week.</span>
-                    <div className="preview-chart"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                    <div className="preview-chart-labels"><small>MON</small><small>WED</small><small>FRI</small><small>SUN</small></div>
+                    <b>Attendance trend</b><span>Last 7 weeks</span>
+                    <div className="preview-chart">
+                      {[54, 68, 61, 78, 72, 86, 82, 91, 76, 88, 94, 82].map((height, index) => (
+                        <i key={index} style={{ height: `${height}%` }} />
+                      ))}
+                    </div>
+                    <div className="preview-chart-labels"><small>WEEK 1</small><small>WEEK 4</small><small>WEEK 7</small></div>
                   </div>
                 </div>
               </div>
@@ -86,57 +287,118 @@ export default function DownloadPage() {
           </div>
         </section>
 
-        <section className="download-features" id="features">
+        <section className="download-features" id="how-it-works">
           <div className="download-section-heading">
             <span className="download-eyebrow">MADE FOR CHURCH LIFE</span>
             <h2>Everything your team needs,<br />without the busywork.</h2>
             <p>One place to care for your community and keep the details in order.</p>
           </div>
           <div className="download-feature-grid">
-            <article className="download-feature-card">
-              <span className="download-feature-icon" aria-hidden="true">◎</span>
-              <h3>People, thoughtfully organized</h3>
-              <p>Keep member details, profiles, and church records together for the people who need them.</p>
-            </article>
-            <article className="download-feature-card">
-              <span className="download-feature-icon" aria-hidden="true">▦</span>
-              <h3>Services and events in sync</h3>
-              <p>Coordinate your calendar, ministries, and schedules from one shared workspace.</p>
-            </article>
-            <article className="download-feature-card">
-              <span className="download-feature-icon" aria-hidden="true">↗</span>
-              <h3>Attendance with context</h3>
-              <p>Record attendance and review reports that help your team stay connected.</p>
-            </article>
+            {features.map((feature) => (
+              <article className="download-feature-card" key={feature.title}>
+                <div className="download-feature-card-top">
+                  <span className="download-feature-icon">
+                    <FeatureIcon name={feature.icon} />
+                  </span>
+                  {feature.comingSoon && <span className="coming-soon">Coming soon</span>}
+                </div>
+                <FeatureIllustration type={feature.illustration} />
+                <h3>{feature.title}</h3>
+                <p>{feature.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="download-testimonials" aria-labelledby="testimonials-heading">
+          <div className="download-section-heading">
+            <span className="download-eyebrow">PLACEHOLDER TESTIMONIALS</span>
+            <h2 id="testimonials-heading">Built for the people<br />who serve the church.</h2>
+            <p>Replace these example quotes with verified customer stories.</p>
+          </div>
+          <div className="download-testimonial-grid">
+            <blockquote>
+              “Churchgate would give our pastoral team a clearer weekly picture of who needs care.”
+              <footer><strong>Pastor Sample</strong><span>Placeholder quote</span></footer>
+            </blockquote>
+            <blockquote>
+              “We could spend less time updating spreadsheets and more time supporting our members.”
+              <footer><strong>Church Admin Sample</strong><span>Placeholder quote</span></footer>
+            </blockquote>
+          </div>
+        </section>
+
+        <section className="download-manual" id="manual">
+          <div className="download-section-heading">
+            <span className="download-eyebrow">USER MANUAL</span>
+            <h2>Get started in three steps.</h2>
+          </div>
+          <div className="download-manual-grid">
+            <article><span>01</span><h3>Download</h3><p>Choose your Windows or macOS installer.</p></article>
+            <article><span>02</span><h3>Open</h3><p>Launch Churchgate and sign in to your church workspace.</p></article>
+            <article><span>03</span><h3>Manage</h3><p>Add members, events, attendance, ministries, and reports.</p></article>
+          </div>
+          <Link className="download-manual-link" to="/manual">Read the full user manual <span aria-hidden="true">→</span></Link>
+        </section>
+
+        <section className="download-faq" aria-labelledby="faq-heading">
+          <div className="download-section-heading">
+            <span className="download-eyebrow">FAQ</span>
+            <h2 id="faq-heading">Questions, answered.</h2>
+          </div>
+          <div className="download-faq-list">
+            {faqs.map((faq) => (
+              <details key={faq.question}>
+                <summary>{faq.question}<span aria-hidden="true">+</span></summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
           </div>
         </section>
 
         <section className="download-desktop" id="desktop">
           <div className="download-desktop-copy">
-            <span className="download-eyebrow">COMING SOON</span>
-            <h2>Churchgate on<br />your desktop.</h2>
+            <span className="download-eyebrow">DESKTOP APP</span>
+            <h2>Churchgate for<br />Windows and macOS.</h2>
             <p>
-              We’re preparing dedicated installers for Windows and macOS. Desktop
-              Churchgate will connect to your church workspace, so an internet
-              connection will be required.
+              Internet access keeps your church connected through cloud sync,
+              multi-user access, and automatic backups.
             </p>
-            <Link className="download-secondary-button" to="/login">Continue in your browser <span aria-hidden="true">→</span></Link>
+            <ul className="download-requirements">
+              <li>Windows 10+ or macOS 12+</li>
+              <li>Internet connection required</li>
+            </ul>
           </div>
-          <div className="download-platform-grid">
-            {platforms.map((platform) => (
-              <article className="download-platform-card" key={platform.name}>
-                <div className="download-platform-heading">
-                  <span className="download-platform-symbol" aria-hidden="true">{platform.symbol}</span>
-                  <span className="download-platform-status">In development</span>
-                </div>
-                <h3>{platform.name}</h3>
-                <p>{platform.detail}</p>
-                <button className="download-disabled-button" type="button" disabled>
-                  Installer coming soon
-                </button>
-                <small>Use the web app in Chrome, Edge, or Safari for now.</small>
-              </article>
-            ))}
+          <div className="download-platforms">
+            <div className="download-platform-grid">
+              {platforms.map((platform) => {
+                const asset = release?.assets.find((item) =>
+                  item.name.toLowerCase().endsWith(platform.assetExtension),
+                );
+                const href = asset?.browser_download_url ?? release?.html_url ?? releasesUrl;
+                const isPrimary = visitorOS === platform.name;
+
+                return (
+                  <a
+                    className={`download-platform-button${isPrimary ? " is-primary" : ""}`}
+                    href={href}
+                    key={platform.name}
+                    aria-label={`Download Churchgate for ${platform.name}${isPrimary ? ", recommended for this device" : ""}`}
+                  >
+                    <span className="download-platform-symbol" aria-hidden="true">{platform.symbol}</span>
+                    <span>
+                      <strong>Download for {platform.name}</strong>
+                      <small>{platform.requirement} · {platform.fileSize}</small>
+                    </span>
+                    {isPrimary && <span className="recommended-label">Recommended</span>}
+                  </a>
+                );
+              })}
+            </div>
+            <div className="download-version" aria-live="polite">
+              Version {version} · Updated Dec 2026
+              {releaseError && <span> · Release information unavailable</span>}
+            </div>
           </div>
         </section>
       </main>
@@ -145,30 +407,31 @@ export default function DownloadPage() {
         <div className="download-footer-grid">
           <div className="download-footer-about">
             <Link className="download-brand" to="/download">
-              <img src={logo} alt="" />
-              <span>Churchgate</span>
+              <img className="download-footer-logo" src={logoBelow} alt="Churchgate" />
             </Link>
             <p>Church management for your people, services, events, and attendance — together in one place.</p>
             <strong>Church life, better organized.</strong>
           </div>
           <nav className="download-footer-column" aria-label="Product">
             <h2>Product</h2>
-            <a href="#features">Features</a>
+            <a href="#top">Home</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#manual">User manual</a>
             <a href="#desktop">Desktop app</a>
-            <Link to="/login">Sign in</Link>
-          </nav>
-          <nav className="download-footer-column" aria-label="For churches">
-            <h2>For churches</h2>
-            <a href="#features">Church administration</a>
-            <a href="#features">Member portal</a>
-            <a href="#features">Events and attendance</a>
           </nav>
           <nav className="download-footer-column" aria-label="Resources">
             <h2>Resources</h2>
-            <a href="#desktop">Desktop downloads</a>
+            <Link to="/manual">Help & user manual</Link>
+            <a href="mailto:support@churchgate.app">support@churchgate.app</a>
             <Link to="/setup?mode=register">Register a church</Link>
             <Link to="/privacy-policy">Privacy policy</Link>
             <Link to="/terms-of-service">Terms of service</Link>
+          </nav>
+          <nav className="download-footer-column download-social" aria-label="Social links">
+            <h2>Follow</h2>
+            <a href="https://facebook.com" target="_blank" rel="noreferrer">Facebook</a>
+            <a href="https://instagram.com" target="_blank" rel="noreferrer">Instagram</a>
+            <a href="https://github.com/kimayongprincessjoy/church-management" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
         </div>
         <div className="download-footer-bottom">
