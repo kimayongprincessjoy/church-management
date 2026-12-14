@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import logoBeside from "../assets/churchgate-logo-beside.png";
 import logoBelow from "../assets/churchgate-logo-below.png";
 import "./DownloadPage.css";
@@ -202,11 +202,20 @@ function initialTheme(): Theme {
 }
 
 export default function DownloadPage() {
+  const { hash } = useLocation();
   const [release, setRelease] = useState<Release | null>(null);
   const [totalDownloads, setTotalDownloads] = useState<number | null>(null);
   const [releaseError, setReleaseError] = useState(false);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [visitorOS] = useState<PlatformName>(detectOS);
+
+  useEffect(() => {
+    if (!hash) return;
+    const target = document.getElementById(hash.slice(1));
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [hash]);
 
   useEffect(() => {
     localStorage.setItem("churchgate-theme", theme);

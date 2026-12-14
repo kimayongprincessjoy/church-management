@@ -88,7 +88,8 @@ const DOCUMENTS: Record<LegalDocument, {
 
 export default function LegalPage({ document }: { document: LegalDocument }) {
   const content = DOCUMENTS[document];
-  const { user } = useAuth();
+  const auth = useAuth();
+  const user = auth?.user ?? null;
   const returnPath = user ? (user.role === "system_admin" ? "/console" : "/") : "/download";
   const returnLabel = user ? "Back to Dashboard" : "Back to Churchgate";
 
