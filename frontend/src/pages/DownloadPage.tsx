@@ -4,19 +4,22 @@ import logoBeside from "../assets/churchgate-logo-beside.png";
 import logoBelow from "../assets/churchgate-logo-below.png";
 import "./DownloadPage.css";
 
-const releaseApiUrl =
-  "https://api.github.com/repos/kimayongprincessjoy/church-management/releases/latest";
+const releasesApiUrl =
+  "https://api.github.com/repos/kimayongprincessjoy/church-management/releases";
 const releasesUrl =
   "https://github.com/kimayongprincessjoy/church-management/releases/latest";
 
 type ReleaseAsset = {
   name: string;
   browser_download_url: string;
+  download_count: number;
 };
 
 type Release = {
   tag_name: string;
   html_url: string;
+  draft: boolean;
+  prerelease: boolean;
   assets: ReleaseAsset[];
 };
 
@@ -156,6 +159,7 @@ function initialTheme(): Theme {
 
 export default function DownloadPage() {
   const [release, setRelease] = useState<Release | null>(null);
+  const [totalDownloads, setTotalDownloads] = useState<number | null>(null);
   const [releaseError, setReleaseError] = useState(false);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [visitorOS] = useState<PlatformName>(detectOS);
@@ -167,15 +171,23 @@ export default function DownloadPage() {
   useEffect(() => {
     let active = true;
 
-    fetch(releaseApiUrl, {
+    fetch(releasesApiUrl, {
       headers: { Accept: "application/vnd.github+json" },
     })
       .then((response) => {
-        if (!response.ok) throw new Error(`GitHub release request failed (${response.status})`);
-        return response.json() as Promise<Release>;
+        if (!response.ok) throw new Error(`GitHub releases request failed (${response.status})`);
+        return response.json() as Promise<Release[]>;
       })
       .then((data) => {
-        if (active) setRelease(data);
+        if (!active) return;
+        const published = data.filter((item) => !item.draft && !item.prerelease);
+        setRelease(published[0] ?? data[0] ?? null);
+        const total = published.reduce(
+          (sum, item) =>
+            sum + item.assets.reduce((assetSum, asset) => assetSum + (asset.download_count || 0), 0),
+          0,
+        );
+        setTotalDownloads(total);
       })
       .catch(() => {
         if (active) setReleaseError(true);
@@ -187,6 +199,8 @@ export default function DownloadPage() {
   }, []);
 
   const version = release?.tag_name.replace(/^desktop-v/, "") ?? "0.1.0";
+  const formatDownloads = (count: number) =>
+    `${count.toLocaleString()} ${count === 1 ? "download" : "downloads"}`;
 
   return (
     <div className="download-page" id="top" data-theme={theme}>
@@ -236,6 +250,12 @@ export default function DownloadPage() {
             <p className="download-reassurance">Free to start · No credit card required</p>
             <div className="download-hero-note">
               <span aria-hidden="true">✓</span> Available for Windows and macOS
+              {totalDownloads !== null && (
+                <>
+                  {" · "}
+                  {formatDownloads(totalDownloads)} total
+                </>
+              )}
             </div>
           </div>
 
@@ -388,7 +408,10 @@ export default function DownloadPage() {
                     <span className="download-platform-symbol" aria-hidden="true">{platform.symbol}</span>
                     <span>
                       <strong>Download for {platform.name}</strong>
-                      <small>{platform.requirement} · {platform.fileSize}</small>
+                      <small>
+                        {platform.requirement} · {platform.fileSize}
+                        {asset ? ` · ${formatDownloads(asset.download_count)}` : ""}
+                      </small>
                     </span>
                     {isPrimary && <span className="recommended-label">Recommended</span>}
                   </a>
@@ -397,6 +420,7 @@ export default function DownloadPage() {
             </div>
             <div className="download-version" aria-live="polite">
               Version {version} · Updated Dec 2026
+              {totalDownloads !== null && <span> · {formatDownloads(totalDownloads)} total</span>}
               {releaseError && <span> · Release information unavailable</span>}
             </div>
           </div>

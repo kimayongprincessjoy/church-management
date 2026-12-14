@@ -13,6 +13,9 @@
   --teal: #57d7c5;
   --yellow: #ffd166;
   --coral: #ff7464;
+  --accent-text-orange: var(--orange);
+  --accent-text-yellow: var(--yellow);
+  --accent-text-teal: var(--teal);
   min-height: 100vh;
   overflow: visible;
   background:
@@ -35,6 +38,9 @@
   --muted-strong: #393631;
   --border: #cbc7bd;
   --header-bg: rgba(244, 242, 237, .94);
+  --accent-text-orange: #b45309;
+  --accent-text-yellow: #8a5a00;
+  --accent-text-teal: #0f766e;
 }
 
 .download-page *,
@@ -102,7 +108,7 @@
 }
 
 .download-nav a:hover {
-  color: var(--orange);
+  color: var(--accent-text-orange);
 }
 
 .download-header-actions {
@@ -124,7 +130,7 @@
 
 .theme-toggle:hover {
   border-color: var(--teal);
-  color: var(--teal);
+  color: var(--accent-text-teal);
 }
 
 .download-register-link,
@@ -146,7 +152,7 @@
 
 .download-register-link:hover {
   border-color: var(--teal);
-  color: var(--teal);
+  color: var(--accent-text-teal);
 }
 
 .download-header-download {
@@ -186,7 +192,7 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: var(--teal);
+  color: var(--accent-text-teal);
   font-size: .76rem;
   font-weight: 800;
   letter-spacing: .13em;
@@ -267,7 +273,7 @@
 
 .download-secondary-button:hover {
   border-color: var(--teal);
-  color: var(--teal);
+  color: var(--accent-text-teal);
   transform: translateY(-2px);
 }
 
@@ -287,7 +293,7 @@
 }
 
 .download-hero-note span {
-  color: var(--teal);
+  color: var(--accent-text-teal);
 }
 
 .download-preview {
@@ -646,7 +652,7 @@
   place-items: center;
   border-radius: 10px;
   background: rgba(255,159,67,.14);
-  color: var(--orange);
+  color: var(--accent-text-orange);
 }
 
 .download-feature-icon svg {
@@ -663,7 +669,7 @@
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  color: var(--yellow);
+  color: var(--accent-text-yellow);
   font-size: .66rem;
   font-weight: 750;
   text-transform: uppercase;
@@ -805,7 +811,7 @@
 }
 
 .download-manual-grid article > span {
-  color: var(--orange);
+  color: var(--accent-text-orange);
   font-size: .76rem;
   font-weight: 850;
   letter-spacing: .12em;
@@ -829,12 +835,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--teal);
+  color: var(--accent-text-teal);
   font-weight: 750;
 }
 
 .download-manual-link:hover {
-  color: var(--yellow);
+  color: var(--accent-text-yellow);
 }
 
 .download-faq-list {
@@ -867,7 +873,7 @@
 }
 
 .download-faq-list summary span {
-  color: var(--orange);
+  color: var(--accent-text-orange);
   font-size: 1.25rem;
   transition: transform .16s ease;
 }
@@ -924,7 +930,7 @@
 .download-requirements li::before {
   content: "✓";
   margin-right: 8px;
-  color: var(--teal);
+  color: var(--accent-text-teal);
 }
 
 .download-platforms {
@@ -1160,7 +1166,7 @@
 .manual-back-link {
   display: inline-flex;
   margin-top: 28px;
-  color: var(--teal);
+  color: var(--accent-text-teal);
   font-weight: 750;
 }
 
