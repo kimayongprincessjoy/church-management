@@ -31,14 +31,14 @@ const platforms = [
     name: "Windows" as PlatformName,
     symbol: "▦",
     assetExtension: ".exe",
-    requirement: "Windows 10 or newer",
+    requirement: "Windows 10+",
     fileSize: "2.1 MB",
   },
   {
     name: "macOS" as PlatformName,
     symbol: "↓",
     assetExtension: ".dmg",
-    requirement: "macOS 12 or newer",
+    requirement: "macOS 12+",
     fileSize: "3.08 MB",
   },
 ];
@@ -139,9 +139,53 @@ function FeatureIcon({ name }: { name: string }) {
 function FeatureIllustration({ type }: { type: string }) {
   return (
     <div className={`feature-illustration feature-illustration-${type}`} aria-hidden="true">
-      <span />
-      <span />
-      <span />
+      {type === "people" && (
+        <div className="fi-list">
+          <div className="fi-row"><i className="fi-avatar orange" /><div className="fi-lines"><b /><small /></div><span className="fi-pill teal" /></div>
+          <div className="fi-row"><i className="fi-avatar teal" /><div className="fi-lines"><b /><small /></div><span className="fi-pill yellow" /></div>
+          <div className="fi-row"><i className="fi-avatar yellow" /><div className="fi-lines"><b /><small /></div><span className="fi-pill orange" /></div>
+        </div>
+      )}
+      {type === "calendar" && (
+        <div className="fi-calendar">
+          <div className="fi-cal-head"><b /><span /></div>
+          <div className="fi-cal-grid">
+            <i /><i className="orange" /><i /><i /><i className="teal" /><i /><i />
+            <i /><i /><i className="yellow" /><i /><i /><i className="orange" /><i />
+          </div>
+        </div>
+      )}
+      {type === "attendance" && (
+        <div className="fi-bars">
+          {[38, 62, 52, 78, 68, 92, 82].map((h, i) => (
+            <i key={i} className={i % 3 === 0 ? "orange" : i % 3 === 1 ? "teal" : "yellow"} style={{ height: `${h}%` }} />
+          ))}
+        </div>
+      )}
+      {type === "ministry" && (
+        <div className="fi-grid-cards">
+          <div className="fi-mini-card"><i className="fi-dot orange" /><b /><small /></div>
+          <div className="fi-mini-card"><i className="fi-dot teal" /><b /><small /></div>
+          <div className="fi-mini-card"><i className="fi-dot yellow" /><b /><small /></div>
+        </div>
+      )}
+      {type === "reports" && (
+        <div className="fi-report">
+          <div className="fi-donut" />
+          <div className="fi-report-stats">
+            <div><i className="orange" /><b /></div>
+            <div><i className="teal" /><b /></div>
+            <div><i className="yellow" /><b /></div>
+          </div>
+        </div>
+      )}
+      {type === "volunteers" && (
+        <div className="fi-schedule">
+          <div className="fi-sched-row"><i className="orange" /><b /><span className="fi-tag" /></div>
+          <div className="fi-sched-row"><i className="teal" /><b /><span className="fi-tag" /></div>
+          <div className="fi-sched-row"><i className="yellow" /><b /><span className="fi-tag" /></div>
+        </div>
+      )}
     </div>
   );
 }
@@ -406,14 +450,14 @@ export default function DownloadPage() {
                     aria-label={`Download Churchgate for ${platform.name}${isPrimary ? ", recommended for this device" : ""}`}
                   >
                     <span className="download-platform-symbol" aria-hidden="true">{platform.symbol}</span>
-                    <span>
-                      <strong>Download for {platform.name}</strong>
-                      <small>
-                        {platform.requirement} · {platform.fileSize}
-                        {asset ? ` · ${formatDownloads(asset.download_count)}` : ""}
-                      </small>
+                    <span className="download-platform-copy">
+                      <span className="download-platform-title-row">
+                        <strong>Download for {platform.name}</strong>
+                        {isPrimary && <span className="recommended-label">Recommended</span>}
+                      </span>
+                      <small>{platform.requirement} · {platform.fileSize}</small>
+                      {asset && <small className="download-platform-count">{formatDownloads(asset.download_count)}</small>}
                     </span>
-                    {isPrimary && <span className="recommended-label">Recommended</span>}
                   </a>
                 );
               })}
