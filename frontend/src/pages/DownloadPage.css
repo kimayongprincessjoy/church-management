@@ -73,11 +73,11 @@
 
 .download-header {
   width: min(1160px, calc(100% - 48px));
-  min-height: 82px;
+  min-height: 64px;
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 28px;
 }
 
 .download-brand {
@@ -87,7 +87,7 @@
 }
 
 .download-header-logo {
-  width: 245px;
+  width: 190px;
   height: auto;
   display: block;
 }
@@ -119,8 +119,8 @@
 }
 
 .theme-toggle {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border: 1px solid #3a3a3a;
   border-radius: 50%;
   background: #1a1a1a;
@@ -136,7 +136,7 @@
 
 .download-register-link,
 .download-header-download {
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
