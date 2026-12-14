@@ -9,6 +9,7 @@
     "build:desktop": "node scripts/check-desktop-api.mjs && npm run build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
   },
