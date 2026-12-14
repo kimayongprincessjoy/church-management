@@ -40,7 +40,7 @@ export default function UserManualPage() {
             >
               {theme === "dark" ? "☀" : "☾"}
             </button>
-            <Link className="download-register-link" to="/setup?mode=register">
+            <Link className="download-register-link" to="/download#desktop">
               Register a church
             </Link>
             <Link className="download-header-download" to="/download#desktop">

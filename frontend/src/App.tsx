@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import Layout, { Protected } from "./components/Layout";
-import InstallPrompt from "./components/InstallPrompt";
+import { isDesktopApp } from "./platform";
 import Login from "./pages/Login";
 import DownloadPage from "./pages/DownloadPage";
 import UserManualPage from "./pages/UserManualPage";
@@ -45,15 +45,29 @@ function HomeRedirect() {
   return <Dashboard />;
 }
 
-export default function App() {
+function WebsiteRoutes() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Navigate to="/download" replace />} />
+        <Route path="/download" element={<DownloadPage />} />
+        <Route path="/manual" element={<UserManualPage />} />
+        <Route path="/privacy-policy" element={<LegalPage document="privacy" />} />
+        <Route path="/terms-of-service" element={<LegalPage document="terms" />} />
+        <Route path="*" element={<Navigate to="/download" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+function DesktopRoutes() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <InstallPrompt />
         <Routes>
+          <Route path="/" element={<HomeRedirect />} />
           <Route path="/login" element={<Login />} />
           <Route path="/download" element={<DownloadPage />} />
-          <Route path="/" element={<Navigate to="/download" replace />} />
           <Route path="/manual" element={<UserManualPage />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -107,9 +121,13 @@ export default function App() {
             <Route path="/portal/attendance" element={<PortalAttendance />} />
             <Route path="/portal/profile" element={<PortalProfile />} />
           </Route>
-          <Route path="*" element={<Navigate to="/download" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
   );
+}
+
+export default function App() {
+  return isDesktopApp() ? <DesktopRoutes /> : <WebsiteRoutes />;
 }

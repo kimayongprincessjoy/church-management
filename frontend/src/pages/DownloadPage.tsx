@@ -104,7 +104,7 @@ const faqs = [
   {
     question: "How do I register my church?",
     answer:
-      "Choose Register a church, enter your church details, and create the first Church Admin account.",
+      "Download and open the Churchgate desktop app, choose Register a church, enter your church details, and create the first Church Admin account.",
   },
 ];
 
@@ -210,9 +210,9 @@ export default function DownloadPage() {
             >
               {theme === "dark" ? "☀" : "☾"}
             </button>
-            <Link className="download-register-link" to="/setup?mode=register">
+            <a className="download-register-link" href="#desktop">
               Register a church
-            </Link>
+            </a>
             <a className="download-header-download" href="#desktop">Download</a>
           </div>
         </header>
@@ -423,7 +423,7 @@ export default function DownloadPage() {
             <h2>Resources</h2>
             <Link to="/manual">Help & user manual</Link>
             <a href="mailto:support@churchgate.app">support@churchgate.app</a>
-            <Link to="/setup?mode=register">Register a church</Link>
+            <a href="#desktop">Register a church</a>
             <Link to="/privacy-policy">Privacy policy</Link>
             <Link to="/terms-of-service">Terms of service</Link>
           </nav>
