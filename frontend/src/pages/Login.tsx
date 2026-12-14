@@ -14,7 +14,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user) navigate(
-      user.role === "member" ? "/portal" : user.role === "system_admin" ? "/console" : "/",
+      user.role === "member" ? "/portal" : user.role === "system_admin" ? "/console" : "/dashboard",
       { replace: true },
     );
   }, [user, navigate]);
@@ -25,7 +25,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(username, password);
-      navigate("/");
+      navigate("/dashboard");
     } catch {
       setError("Invalid username or password");
     } finally {

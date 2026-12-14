@@ -30,7 +30,7 @@ export default function PortalLayout() {
   const navigate = useNavigate();
 
   if (user && user.role !== "member") {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return (

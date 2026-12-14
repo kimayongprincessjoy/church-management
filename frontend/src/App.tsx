@@ -53,6 +53,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/download" element={<DownloadPage />} />
+          <Route path="/" element={<Navigate to="/download" replace />} />
           <Route path="/manual" element={<UserManualPage />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -68,7 +69,7 @@ export default function App() {
               </Protected>
             }
           >
-            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/dashboard" element={<HomeRedirect />} />
             <Route path="/members" element={<Members />} />
             <Route path="/members/:id" element={<MemberDetail />} />
             <Route path="/events" element={<Events />} />
@@ -106,7 +107,7 @@ export default function App() {
             <Route path="/portal/attendance" element={<PortalAttendance />} />
             <Route path="/portal/profile" element={<PortalProfile />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/download" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

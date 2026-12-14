@@ -130,10 +130,10 @@ export default function Layout() {
   };
 
   const currentArea =
-    location.pathname === "/" ? "dashboard" : ROUTE_AREA.find(([p]) => location.pathname.startsWith(p))?.[1];
+    location.pathname === "/dashboard" ? "dashboard" : ROUTE_AREA.find(([p]) => location.pathname.startsWith(p))?.[1];
   const denied = !!currentArea && !can(currentArea);
   const roleLabel = user?.role?.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-  const isChurchAdminOverview = user?.role === "church_admin" && location.pathname === "/";
+  const isChurchAdminOverview = user?.role === "church_admin" && location.pathname === "/dashboard";
 
   if (
     user?.role === "system_admin" &&

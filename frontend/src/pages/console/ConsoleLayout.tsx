@@ -40,7 +40,7 @@ export default function ConsoleLayout() {
   const accountMenu = useRef<HTMLDetailsElement>(null);
 
   if (user && user.role !== "system_admin") {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return (
