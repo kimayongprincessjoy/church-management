@@ -65,9 +65,10 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--header-bg);
-  border-bottom: 1px solid var(--border);
+  background: rgba(8, 8, 8, .94);
+  border-bottom: 1px solid #2b2b2b;
   backdrop-filter: blur(14px);
+  color: #f8f6f1;
 }
 
 .download-header {
@@ -96,7 +97,7 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  color: var(--muted);
+  color: #c9c5bd;
   font-size: .9rem;
   font-weight: 650;
 }
@@ -108,7 +109,7 @@
 }
 
 .download-nav a:hover {
-  color: var(--accent-text-orange);
+  color: var(--orange);
 }
 
 .download-header-actions {
@@ -120,17 +121,17 @@
 .theme-toggle {
   width: 38px;
   height: 38px;
-  border: 1px solid var(--border);
+  border: 1px solid #3a3a3a;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
+  background: #1a1a1a;
+  color: #f8f6f1;
   font: inherit;
   cursor: pointer;
 }
 
 .theme-toggle:hover {
   border-color: var(--teal);
-  color: var(--accent-text-teal);
+  color: var(--teal);
 }
 
 .download-register-link,
@@ -146,13 +147,13 @@
 }
 
 .download-register-link {
-  border: 1px solid var(--border);
-  color: var(--muted-strong);
+  border: 1px solid #3a3a3a;
+  color: #f0ede6;
 }
 
 .download-register-link:hover {
   border-color: var(--teal);
-  color: var(--accent-text-teal);
+  color: var(--teal);
 }
 
 .download-header-download {
@@ -1337,13 +1338,17 @@
   font-weight: 750;
 }
 
-.legal-website-main {
+.legal-website-page main.legal-website-main {
   width: min(820px, calc(100% - 48px));
   margin: 0 auto;
   padding: 72px 0 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .legal-website-header {
+  width: 100%;
   text-align: center;
   margin-bottom: 36px;
 }
@@ -1367,8 +1372,10 @@
 }
 
 .legal-website-section {
+  width: 100%;
   margin-top: 18px;
   padding: 26px 28px;
+  text-align: center;
 }
 
 .legal-website-section h2 {
@@ -1376,11 +1383,13 @@
 }
 
 .legal-website-section p {
-  margin: 0;
+  max-width: 680px;
+  margin: 0 auto;
   line-height: 1.7;
 }
 
 .legal-website-footer-action {
+  width: 100%;
   text-align: center;
 }
 
