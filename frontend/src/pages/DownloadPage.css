@@ -1337,6 +1337,53 @@
   font-weight: 750;
 }
 
+.legal-website-main {
+  width: min(820px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 72px 0 96px;
+}
+
+.legal-website-header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.legal-website-header .download-eyebrow {
+  justify-content: center;
+}
+
+.legal-website-notice {
+  max-width: 680px;
+  margin: 18px auto 0;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--orange);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--muted-strong);
+  font-size: .94rem;
+  line-height: 1.65;
+  text-align: center;
+}
+
+.legal-website-section {
+  margin-top: 18px;
+  padding: 26px 28px;
+}
+
+.legal-website-section h2 {
+  font-size: 1.15rem;
+}
+
+.legal-website-section p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.legal-website-footer-action {
+  text-align: center;
+}
+
 @media (max-width: 980px) {
   .download-header {
     gap: 18px;

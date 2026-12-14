@@ -1,7 +1,17 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
+import logoBeside from "../assets/churchgate-logo-beside.png";
+import "./DownloadPage.css";
 
 type LegalDocument = "privacy" | "terms";
+type Theme = "dark" | "light";
+
+function initialTheme(): Theme {
+  const saved = localStorage.getItem("churchgate-theme");
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
 
 const DOCUMENTS: Record<LegalDocument, {
   title: string;
@@ -90,24 +100,85 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
   const content = DOCUMENTS[document];
   const auth = useAuth();
   const user = auth?.user ?? null;
-  const returnPath = user ? (user.role === "system_admin" ? "/console" : "/") : "/download";
-  const returnLabel = user ? "Back to Dashboard" : "Back to Churchgate";
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+
+  useEffect(() => {
+    localStorage.setItem("churchgate-theme", theme);
+  }, [theme]);
+
+  if (user) {
+    const returnPath = user.role === "system_admin" ? "/console" : "/";
+    return (
+      <>
+        <div className="page-header">
+          <h2>{content.title}</h2>
+          <Link className="btn btn-ghost btn-sm" to={returnPath}>Back to Dashboard</Link>
+        </div>
+        <article className="card legal-document">
+          <p className="legal-draft-notice">{content.intro}</p>
+          {content.sections.map((section) => (
+            <section key={section.heading}>
+              <h3>{section.heading}</h3>
+              <p>{section.text}</p>
+            </section>
+          ))}
+        </article>
+      </>
+    );
+  }
 
   return (
-    <>
-      <div className="page-header">
-        <h2>{content.title}</h2>
-        <Link className="btn btn-ghost btn-sm" to={returnPath}>{returnLabel}</Link>
+    <div className="download-page manual-page legal-website-page" data-theme={theme}>
+      <div className="download-header-shell">
+        <header className="download-header">
+          <Link className="download-brand" to="/download" aria-label="Churchgate home">
+            <img className="download-header-logo" src={logoBeside} alt="Churchgate" />
+          </Link>
+          <nav className="download-nav" aria-label="Main navigation">
+            <Link to="/download">Home</Link>
+            <Link to="/download#how-it-works">How it works</Link>
+            <Link to="/manual">User manual</Link>
+          </nav>
+          <div className="download-header-actions">
+            <button
+              className="theme-toggle"
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-pressed={theme === "light"}
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
+            <Link className="download-register-link" to="/download#desktop">
+              Register a church
+            </Link>
+            <Link className="download-header-download" to="/download#desktop">
+              Download
+            </Link>
+          </div>
+        </header>
       </div>
-      <article className="card legal-document">
-        <p className="legal-draft-notice">{content.intro}</p>
+
+      <main className="legal-website-main">
+        <div className="legal-website-header">
+          <span className="download-eyebrow">
+            <span /> {document === "privacy" ? "PRIVACY POLICY" : "TERMS OF SERVICE"}
+          </span>
+          <h1>{content.title}</h1>
+          <p className="legal-website-notice">{content.intro}</p>
+        </div>
+
         {content.sections.map((section) => (
-          <section key={section.heading}>
-            <h3>{section.heading}</h3>
+          <section className="manual-section legal-website-section" key={section.heading}>
+            <h2>{section.heading}</h2>
             <p>{section.text}</p>
           </section>
         ))}
-      </article>
-    </>
+
+        <div className="legal-website-footer-action">
+          <Link className="manual-back-link" to="/download">← Back to Churchgate</Link>
+        </div>
+      </main>
+    </div>
   );
 }
