@@ -88,9 +88,6 @@ export default function Login() {
         <p className="sub" style={{ marginTop: 16, textAlign: "center" }}>
           Need a workspace for your church? <Link to="/setup?mode=register">Register a Church</Link>
         </p>
-        <p className="sub" style={{ marginTop: 8, textAlign: "center" }}>
-          Looking for desktop downloads? <Link to="/download">Explore the desktop app</Link>
-        </p>
       </div>
     </div>
   );

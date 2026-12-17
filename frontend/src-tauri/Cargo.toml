@@ -1,6 +1,6 @@
 [package]
 name = "churchgate"
-version = "0.1.4"
+version = "0.1.5"
 description = "Churchgate desktop application"
 edition = "2024"
 rust-version = "1.92"

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import logoBeside from "../assets/churchgate-logo-beside.png";
 import logoBelow from "../assets/churchgate-logo-below.png";
+import { isDesktopApp } from "../platform";
 import "./DownloadPage.css";
 
 const releasesApiUrl =
@@ -280,7 +281,11 @@ export default function DownloadPage() {
             <a className="download-register-link" href="#desktop">
               Register a church
             </a>
-            <a className="download-header-download" href="#desktop">Download</a>
+            {isDesktopApp() ? (
+              <Link className="download-header-download" to="/login">Sign in</Link>
+            ) : (
+              <a className="download-header-download" href="#desktop">Download</a>
+            )}
           </div>
         </header>
       </div>
