@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth";
-import logo from "../../assets/churchgate-logo-beside.png";
+import BrandLogo from "../../components/BrandLogo";
 
 const CONSOLE_NAV: { to: string; label: string; end?: boolean; icon: "overview" | "church" }[] = [
   { to: "/console", label: "Overview", end: true, icon: "overview" },
@@ -49,7 +49,7 @@ export default function ConsoleLayout() {
         {navOpen && <button className="console-nav-backdrop" aria-label="Close navigation" onClick={() => setNavOpen(false)} />}
         <nav id="console-navigation" className={`console-nav ${navOpen ? "is-open" : ""}`} aria-label="System Admin navigation">
           <Link className="console-nav-brand" to="/console" onClick={() => setNavOpen(false)}>
-            <img src={logo} alt="Churchgate" />
+            <BrandLogo textColor="#fff" height={44} />
           </Link>
           <div className="console-nav-group">
             <div className="console-nav-section-label">MAIN</div>

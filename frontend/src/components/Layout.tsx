@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
-import logo from "../assets/churchgate-logo-beside.png";
+import BrandLogo from "./BrandLogo";
 import { usePermissions } from "../permissions";
 
 type IconName =
@@ -148,7 +148,7 @@ export default function Layout() {
       <aside className={`sidebar ${sidebarOpen ? "open" : ""} ${sidebarCollapsed ? "collapsed" : ""}`}>
         {!sidebarCollapsed && (
           <div className="brand" style={{ alignItems: "center", textAlign: "center" }}>
-            <img className="brand-logo" src={logo} alt="Churchgate" />
+            <BrandLogo textColor="#fff" height={44} className="brand-logo" />
           </div>
         )}
         <nav>

@@ -671,11 +671,9 @@ tr:hover td { background: #f9fafb; }
   margin: 0 -12px 12px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.14);
   color: #fff; text-decoration: none;
 }
-.console-nav a.console-nav-brand img {
-  width: 100%; max-width: 200px; height: auto; object-fit: contain;
-}
-.brand-logo { display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; }
-.auth-logo { display: block; width: 100%; max-width: 260px; height: auto; margin: 0 auto; border-radius: 12px; background: #000; }
+
+.brand-logo { display: block; margin: 0 auto; }
+.auth-logo { display: block; margin: 0 auto; }
 .console-nav-group { flex: 1; padding: 8px 0 16px; }
 .console-nav-section-label {
   padding: 8px 12px 6px; color: #7790ad; font-size: .7rem;
