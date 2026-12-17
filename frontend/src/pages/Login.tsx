@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
-import logo from "../assets/logo.png";
+import logo from "../assets/churchgate-logo-beside.png";
 
 export default function Login() {
   const { login, user } = useAuth();
@@ -37,7 +37,7 @@ export default function Login() {
     <div className="auth-page">
       <div className="auth-card" style={{ maxWidth: 400 }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <img src={logo} alt="Churchgate" style={{ width: 120, height: 120, borderRadius: 20 }} />
+          <img className="auth-logo" src={logo} alt="Churchgate" />
         </div>
         <form onSubmit={submit}>
           <div className="field">

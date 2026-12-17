@@ -169,8 +169,8 @@ export default function Dashboard() {
                     fontSize: "12px",
                   }}
                 />
-                <Line type="monotone" dataKey="present" stroke="#3282bd" strokeWidth={2} dot={false} name="Present" />
-                <Line type="monotone" dataKey="late" stroke="#f59e0b" strokeWidth={2} dot={false} name="Late" />
+                <Line type="monotone" dataKey="present" stroke="#e8730c" strokeWidth={2} dot={false} name="Present" />
+                <Line type="monotone" dataKey="late" stroke="#0f9488" strokeWidth={2} dot={false} name="Late" />
               </LineChart>
             </ResponsiveContainer>
           ) : (
@@ -246,7 +246,7 @@ export default function Dashboard() {
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="new_members" fill="#3282bd" name="New Members" />
+                <Bar dataKey="new_members" fill="#e8730c" name="New Members" />
               </BarChart>
             </ResponsiveContainer>
           ) : (

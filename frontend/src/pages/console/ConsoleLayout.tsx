@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/churchgate-logo-beside.png";
 
 const CONSOLE_NAV: { to: string; label: string; end?: boolean; icon: "overview" | "church" }[] = [
   { to: "/console", label: "Overview", end: true, icon: "overview" },

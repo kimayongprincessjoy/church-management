@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api, { errMsg } from "../api";
 import { useAuth } from "../auth";
-import logo from "../assets/logo.png";
+import logo from "../assets/churchgate-logo-beside.png";
 import type { ChurchOption } from "../types";
 
 export default function Signup() {
@@ -85,7 +85,7 @@ export default function Signup() {
     <div className="auth-page">
       <div className="auth-card" style={{ maxWidth: 480 }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <img src={logo} alt="Churchgate" style={{ width: 120, height: 120, borderRadius: 20 }} />
+          <img className="auth-logo" src={logo} alt="Churchgate" />
         </div>
         <form onSubmit={submit}>
           <div className="form-grid">
