@@ -106,7 +106,7 @@ const ROUTE_AREA: [string, string][] = [
   ["/console", "roles_access"],
 ];
 
-export default function Layout() {
+export default function Layout({ children }: { children?: React.ReactNode }) {
   const { user, church, logout } = useAuth();
   const { can } = usePermissions();
   const navigate = useNavigate();
@@ -284,7 +284,7 @@ export default function Layout() {
               <p>You don't have access to this section.</p>
             </div>
           ) : (
-            <Outlet />
+            children ?? <Outlet />
           )}
         </main>
       </div>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth";
 
@@ -25,7 +26,7 @@ export function greeting() {
   return "Good evening";
 }
 
-export default function PortalLayout() {
+export default function PortalLayout({ children }: { children?: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -58,7 +59,7 @@ export default function PortalLayout() {
         </div>
       </header>
       <main className="portal-content">
-        <Outlet />
+        {children ?? <Outlet />}
       </main>
       <nav className="portal-bottomnav">
         {PORTAL_NAV.map((item) => (

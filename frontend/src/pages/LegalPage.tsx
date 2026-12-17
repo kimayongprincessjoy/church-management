@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
+import Layout from "../components/Layout";
+import ConsoleLayout from "./console/ConsoleLayout";
+import PortalLayout from "./portal/PortalLayout";
 import logoBeside from "../assets/churchgate-logo-beside.png";
 import "./DownloadPage.css";
 
@@ -108,11 +111,12 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
 
   if (user) {
     const returnPath = user.role === "system_admin" ? "/console" : "/";
+    const Shell = user.role === "system_admin" ? ConsoleLayout : user.role === "member" ? PortalLayout : Layout;
     return (
-      <>
+      <Shell>
         <div className="page-header">
           <h2>{content.title}</h2>
-          <Link className="btn btn-ghost btn-sm" to={returnPath}>Back to Dashboard</Link>
+          <Link className="btn btn-ghost btn-sm" to={returnPath}>← Back</Link>
         </div>
         <article className="card legal-document">
           <p className="legal-draft-notice">{content.intro}</p>
@@ -123,7 +127,7 @@ export default function LegalPage({ document }: { document: LegalDocument }) {
             </section>
           ))}
         </article>
-      </>
+      </Shell>
     );
   }
 
