@@ -43,5 +43,5 @@ jobs:
           tagName: ${{ inputs.release_tag || github.ref_name }}
           releaseName: Churchgate ${{ inputs.release_tag || github.ref_name }}
           releaseBody: Windows and macOS installers for Churchgate.
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
