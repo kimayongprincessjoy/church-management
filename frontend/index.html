@@ -18,9 +18,14 @@
     <div id="root"></div>
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js');
-        });
+        var isDesktop = '__TAURI_INTERNALS__' in window || '__TAURI__' in window;
+        if (isDesktop) {
+          // The desktop app ships its own files; drop any old service worker and cached pages.
+          navigator.serviceWorker.getRegistrations().then(function (regs) { regs.forEach(function (r) { r.unregister(); }); });
+          if (window.caches) caches.keys().then(function (keys) { keys.forEach(function (k) { caches.delete(k); }); });
+        } else {
+          window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); });
+        }
       }
     </script>
     <script type="module" src="/src/main.tsx"></script>
