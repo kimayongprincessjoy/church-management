@@ -84,6 +84,7 @@ export default function Signup() {
   return (
     <div className="auth-page">
       <div className="auth-card" style={{ maxWidth: 480 }}>
+        <Link className="auth-back" to="/login">← Back to sign in</Link>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <BrandLogo height={64} className="auth-logo" />
         </div>

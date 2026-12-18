@@ -71,6 +71,7 @@ export default function ForgotPassword() {
   return (
     <div className="auth-page">
       <div className="auth-card">
+        <Link className="auth-back" to="/login">← Back to sign in</Link>
         <h1>Forgot Password</h1>
 
         {step === "username" && (

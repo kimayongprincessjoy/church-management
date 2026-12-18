@@ -57,6 +57,7 @@ export default function ChurchSetup() {
           </>
         ) : (
           <>
+            {isRegistration && <Link className="auth-back" to="/login">← Back to sign in</Link>}
             <h1>{isRegistration ? "Register a Church" : "Church Setup"}</h1>
             <p className="sub">Tell us about your church and create its church administrator account.</p>
             <form onSubmit={submit}>

@@ -262,6 +262,11 @@ tr:hover td { background: #f9fafb; }
   background: #fff; border-radius: 16px; padding: 40px; width: 100%;
   max-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
 }
+.auth-back {
+  display: inline-flex; align-items: center; gap: 6px; margin: -16px 0 18px;
+  color: var(--primary); font-size: .9rem; font-weight: 600; text-decoration: none;
+}
+.auth-back:hover { color: var(--primary-dark); text-decoration: underline; }
 .auth-card h1 { color: var(--navy); margin: 0 0 8px; font-size: 1.6rem; font-weight: 700; }
 .auth-card p.sub { color: var(--muted); margin: 0 0 28px; font-size: .95rem; }
 .auth-card .btn { width: 100%; margin-top: 12px; }
