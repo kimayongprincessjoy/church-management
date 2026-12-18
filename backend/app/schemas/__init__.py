@@ -91,10 +91,26 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class GoogleAuthRequest(BaseModel):
+    code: str
+    code_verifier: str
+    redirect_uri: str
+
+
+class GoogleAuthResponse(BaseModel):
+    access_token: str | None = None
+    token_type: str = "bearer"
+    needs_signup: bool = False
+    email: str | None = None
+    full_name: str | None = None
+    signup_token: str | None = None
+
+
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=200)
-    username: str = Field(min_length=3, max_length=100)
-    password: str = Field(min_length=8)
+    username: str | None = Field(default=None, min_length=3, max_length=100)
+    password: str | None = Field(default=None, min_length=8)
+    google_signup_token: str | None = None
     phone: str | None = None
     email: EmailStr | None = None
     church_id: int | None = None

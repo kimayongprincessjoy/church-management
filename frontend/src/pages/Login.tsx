@@ -2,9 +2,10 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import BrandLogo from "../components/BrandLogo";
+import GoogleButton from "../components/GoogleButton";
 
 export default function Login() {
-  const { login, user } = useAuth();
+  const { login, loginWithGoogle, user } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -81,6 +82,14 @@ export default function Login() {
             {loading ? "Signing in…" : "Sign In"}
           </button>
         </form>
+        <GoogleButton
+          label="Continue with Google"
+          onError={setError}
+          onClick={async () => {
+            const signup = await loginWithGoogle();
+            if (signup) navigate("/signup", { state: { google: signup } });
+          }}
+        />
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, fontSize: ".85rem" }}>
           <Link to="/forgot-password">Forgot your password?</Link>
           <Link to="/signup">Sign up</Link>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import api from "./api";
+import { requestGoogleCode } from "./googleAuth";
 import type { Church, User } from "./types";
 
 interface AuthCtx {
@@ -7,10 +8,15 @@ interface AuthCtx {
   church: Church | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
+  /** Google sign-in. Resolves with signup details when the Google email has no account yet. */
+  loginWithGoogle: () => Promise<GoogleSignup | null>;
+  loginWithToken: (token: string) => Promise<void>;
   logout: () => void;
   updateUser: (user: User) => void;
   refreshChurch: () => Promise<void>;
 }
+
+export interface GoogleSignup { email: string; full_name: string; signup_token: string }
 
 const Ctx = createContext<AuthCtx>(null as unknown as AuthCtx);
 
@@ -54,6 +60,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadChurch();
   };
 
+  const loginWithToken = async (token: string) => {
+    sessionStorage.removeItem("activeChurchId");
+    localStorage.setItem("token", token);
+    const me = await api.get<User>("/auth/me");
+    setUser(me.data);
+    await loadChurch();
+  };
+
+  const loginWithGoogle = async (): Promise<GoogleSignup | null> => {
+    const grant = await requestGoogleCode();
+    const res = await api.post("/auth/google", grant);
+    if (res.data.access_token) {
+      await loginWithToken(res.data.access_token);
+      return null;
+    }
+    return { email: res.data.email, full_name: res.data.full_name, signup_token: res.data.signup_token };
+  };
+
   const logout = () => {
     sessionStorage.removeItem("activeChurchId");
     localStorage.removeItem("token");
@@ -62,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, church, loading, login, logout, updateUser: setUser, refreshChurch: loadChurch }}>
+    <Ctx.Provider value={{ user, church, loading, login, loginWithGoogle, loginWithToken, logout, updateUser: setUser, refreshChurch: loadChurch }}>
       {children}
     </Ctx.Provider>
   );

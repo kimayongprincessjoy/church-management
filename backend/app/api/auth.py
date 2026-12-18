@@ -5,18 +5,23 @@ from io import BytesIO
 from pathlib import Path
 from datetime import datetime, timedelta
 
+import httpx
+from jose import JWTError, jwt
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.security import OAuth2PasswordRequestForm
 from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..core.deps import get_church_id, get_current_user
 from ..core.security import create_access_token, hash_password, verify_password
 from ..database import get_db
 from ..models import Church, ChurchInvitation, Member, User, UserRole
 from ..schemas import (
-    ChangePasswordRequest, ChurchRead, ForgotPasswordRequest, LoginRequest,
+    ChangePasswordRequest, ChurchRead, ForgotPasswordRequest, GoogleAuthRequest,
+    GoogleAuthResponse, LoginRequest,
     RegisterRequest, ResetPasswordRequest, Token, UserCreate, UserRead,
     UserInvitationAccept, UserInvitationCreated, UserInvitationCreate,
     UserInvitationDetails, UserInvitationRead, VerifyOtpRequest,
@@ -71,9 +76,89 @@ def login_json(body: LoginRequest, db: Session = Depends(get_db)):
     return _token_for(user)
 
 
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_ISSUERS = {"https://accounts.google.com", "accounts.google.com"}
+
+
+@router.post("/google", response_model=GoogleAuthResponse)
+def google_login(body: GoogleAuthRequest, db: Session = Depends(get_db)):
+    """Sign in with Google (authorization-code + PKCE). Existing users get a token;
+    unknown emails get a short-lived signup token to finish member sign-up."""
+    if not settings.google_client_id or not settings.google_client_secret:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured on the server")
+    try:
+        resp = httpx.post(
+            GOOGLE_TOKEN_URL,
+            data={
+                "code": body.code,
+                "client_id": settings.google_client_id,
+                "client_secret": settings.google_client_secret,
+                "redirect_uri": body.redirect_uri,
+                "grant_type": "authorization_code",
+                "code_verifier": body.code_verifier,
+            },
+            timeout=15,
+        )
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Could not reach Google")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Google sign-in failed")
+    try:
+        # The id_token was received directly from Google over TLS in exchange for our code.
+        claims = jwt.get_unverified_claims(resp.json()["id_token"])
+    except (KeyError, ValueError, JWTError):
+        raise HTTPException(status_code=401, detail="Google sign-in failed")
+    if claims.get("aud") != settings.google_client_id or claims.get("iss") not in GOOGLE_ISSUERS:
+        raise HTTPException(status_code=401, detail="Google sign-in failed")
+    email = str(claims.get("email") or "").strip().lower()
+    if not email or not claims.get("email_verified"):
+        raise HTTPException(status_code=401, detail="Your Google email is not verified")
+
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    if user:
+        if not user.is_active:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
+        return GoogleAuthResponse(access_token=_token_for(user).access_token)
+
+    name = str(claims.get("name") or email.split("@")[0])
+    signup_token = jwt.encode(
+        {
+            "sub": email,
+            "name": name,
+            "purpose": "google_signup",
+            "exp": datetime.utcnow() + timedelta(minutes=20),
+        },
+        settings.secret_key,
+        algorithm=settings.algorithm,
+    )
+    return GoogleAuthResponse(needs_signup=True, email=email, full_name=name, signup_token=signup_token)
+
+
+def _unique_username(db: Session, email: str) -> str:
+    base = "".join(ch for ch in email.split("@")[0].lower() if ch.isalnum() or ch in "._-")[:40] or "member"
+    if len(base) < 3:
+        base = f"{base}user"
+    candidate = base
+    while db.query(User).filter(User.username == candidate).first():
+        candidate = f"{base}{secrets.randbelow(10000)}"
+    return candidate
+
+
 @router.post("/register", response_model=Token, status_code=201)
 def register(body: RegisterRequest, db: Session = Depends(get_db)):
     """Public member sign-up: creates a member record plus a portal login."""
+    if body.google_signup_token:
+        try:
+            claims = jwt.decode(body.google_signup_token, settings.secret_key, algorithms=[settings.algorithm])
+        except JWTError:
+            raise HTTPException(status_code=400, detail="Google sign-up expired. Please try again.")
+        if claims.get("purpose") != "google_signup":
+            raise HTTPException(status_code=400, detail="Invalid Google sign-up token")
+        body.email = claims["sub"]
+        body.password = secrets.token_urlsafe(32)  # Google accounts sign in with Google
+        body.username = body.username or _unique_username(db, claims["sub"])
+    elif not body.username or not body.password:
+        raise HTTPException(status_code=422, detail="Username and password are required")
     if body.church_id is not None and body.church_invite_code:
         raise HTTPException(status_code=400, detail="Choose a public church or use an invite code")
     if body.church_invite_code:

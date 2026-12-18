@@ -1,15 +1,20 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { errMsg } from "../api";
-import { useAuth } from "../auth";
+import { useAuth, type GoogleSignup } from "../auth";
 import BrandLogo from "../components/BrandLogo";
+import GoogleButton from "../components/GoogleButton";
 import type { ChurchOption } from "../types";
 
 export default function Signup() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle, loginWithToken } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [google, setGoogle] = useState<GoogleSignup | null>(
+    (location.state as { google?: GoogleSignup } | null)?.google ?? null,
+  );
   const [form, setForm] = useState({
-    full_name: "", username: "", password: "", confirm: "", phone: "", email: "",
+    full_name: google?.full_name ?? "", username: "", password: "", confirm: "", phone: "", email: "",
   });
   const [churchSearch, setChurchSearch] = useState("");
   const [churches, setChurches] = useState<ChurchOption[]>([]);
@@ -53,7 +58,7 @@ export default function Signup() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
-    if (form.password !== form.confirm) {
+    if (!google && form.password !== form.confirm) {
       setError("Passwords do not match");
       return;
     }
@@ -63,16 +68,18 @@ export default function Signup() {
     }
     setLoading(true);
     try {
-      await api.post("/auth/register", {
+      const res = await api.post("/auth/register", {
         full_name: form.full_name,
-        username: form.username,
-        password: form.password,
+        username: google ? null : form.username,
+        password: google ? null : form.password,
+        google_signup_token: google?.signup_token ?? null,
         phone: form.phone || null,
-        email: form.email || null,
+        email: google ? null : form.email || null,
         church_id: selectedChurch?.id ?? null,
         church_invite_code: selectedChurch ? null : inviteCode.trim() || null,
       });
-      await login(form.username, form.password);
+      if (google) await loginWithToken(res.data.access_token);
+      else await login(form.username, form.password);
       navigate("/portal");
     } catch (err: any) {
       setError(errMsg(err, "Sign up failed"));
@@ -88,6 +95,11 @@ export default function Signup() {
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <BrandLogo height={64} className="auth-logo" />
         </div>
+        {google && (
+          <p className="sub google-signup-note">
+            Signing up with Google as <strong>{google.email}</strong>. Choose your church to finish.
+          </p>
+        )}
         <form onSubmit={submit}>
           <div className="form-grid">
             <div className="field full"><label>Full Name *</label><input value={form.full_name} onChange={set("full_name")} required /></div>
@@ -153,17 +165,32 @@ export default function Signup() {
                 autoComplete="off"
               />
             </div>
-            <div className="field"><label>Username *</label><input value={form.username} onChange={set("username")} required minLength={3} /></div>
+            {!google && <div className="field"><label>Username *</label><input value={form.username} onChange={set("username")} required minLength={3} /></div>}
             <div className="field"><label>Phone</label><input value={form.phone} onChange={set("phone")} /></div>
-            <div className="field"><label>Password * (min 8)</label><input type="password" value={form.password} onChange={set("password")} required minLength={8} /></div>
-            <div className="field"><label>Confirm Password *</label><input type="password" value={form.confirm} onChange={set("confirm")} required minLength={8} /></div>
-            <div className="field full"><label>Email</label><input type="email" value={form.email} onChange={set("email")} /></div>
+            {!google && <div className="field"><label>Password * (min 8)</label><input type="password" value={form.password} onChange={set("password")} required minLength={8} /></div>}
+            {!google && <div className="field"><label>Confirm Password *</label><input type="password" value={form.confirm} onChange={set("confirm")} required minLength={8} /></div>}
+            {!google && <div className="field full"><label>Email</label><input type="email" value={form.email} onChange={set("email")} /></div>}
           </div>
           {error && <div className="error-text">{error}</div>}
           <button className="btn btn-primary" disabled={loading} style={{ marginTop: 16, width: "100%" }}>
             {loading ? "Creating account…" : "Sign Up"}
           </button>
         </form>
+        {!google && (
+          <GoogleButton
+            label="Sign up with Google"
+            onError={setError}
+            onClick={async () => {
+              const signup = await loginWithGoogle();
+              if (signup) {
+                setGoogle(signup);
+                setForm((f) => ({ ...f, full_name: signup.full_name }));
+              } else {
+                navigate("/");
+              }
+            }}
+          />
+        )}
         <p className="sub" style={{ marginTop: 16, textAlign: "center" }}>
           Already have an account? <Link to="/login">Sign in</Link>
         </p>

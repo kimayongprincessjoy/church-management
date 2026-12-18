@@ -179,3 +179,16 @@ Full interactive docs: `/docs` (Swagger UI) and `/redoc`.
 | Schedules CRUD | selected church | ✅ | ✅ | ✅ | | | |
 | Attendance mark / QR / visitors | selected church | ✅ | ✅ | ✅ | ✅ | ✅ | own records |
 | Ministries (own church) | selected church | ✅ | ✅ | ✅ | | ✅ | view |
+
+## Google sign-in (desktop app)
+
+The desktop app can offer **Continue with Google** on the sign-in and sign-up pages.
+It opens the system browser, so it uses an OAuth client of type **Desktop app**.
+
+1. Google Cloud Console → APIs & Services → OAuth consent screen: set it up (External), add your email as a test user while in testing.
+2. Credentials → Create credentials → OAuth client ID → Application type **Desktop app**. Copy the Client ID and Client secret.
+3. Backend environment (e.g. Railway): `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+4. GitHub repository variable `VITE_GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables) = the same Client ID, then tag a new `desktop-v*` release. Without it the Google button is hidden.
+
+An email that already has an account signs in to it. A new email is offered member sign-up (the person picks their church).
+

@@ -18,6 +18,10 @@ class Settings(BaseSettings):
         "tauri://localhost,http://tauri.localhost"
     )
 
+    # Google sign-in (OAuth "Desktop app" client from Google Cloud Console)
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
     # Public base URL used in QR payloads (e.g. https://cms.example.org)
     public_base_url: str = "http://localhost:5173"
 
