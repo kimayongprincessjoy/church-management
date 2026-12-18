@@ -704,6 +704,9 @@ tr:hover td { background: #f9fafb; }
 }
 .console-content { flex: 1; min-width: 0; padding: 32px clamp(24px, 3vw, 48px) 48px; }
 .console-menu-toggle, .console-nav-backdrop { display: none; }
+.console-back-button { display: grid; place-items: center; width: 40px; height: 40px; margin-right: auto; border: 1px solid #dfe3e8; border-radius: 8px; background: #fff; color: #20242b; font-size: 1.25rem; cursor: pointer; }
+.console-back-button:hover { background: #f5f6f8; }
+.back-button { font-size: 1.25rem; line-height: 1; }
 .console-account-menu { position: relative; }
 .console-account-trigger {
   display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 10px;

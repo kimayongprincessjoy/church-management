@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth";
 import BrandLogo from "../../components/BrandLogo";
 
@@ -36,6 +36,7 @@ function ConsoleNavIcon({ name }: { name: "overview" | "church" | "logout" | "do
 export default function ConsoleLayout({ children }: { children?: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   const accountMenu = useRef<HTMLDetailsElement>(null);
 
@@ -87,6 +88,11 @@ export default function ConsoleLayout({ children }: { children?: ReactNode }) {
             >
               <span aria-hidden="true">{navOpen ? "×" : "☰"}</span>
             </button>
+            {location.pathname !== "/console" && (
+              <button type="button" className="console-back-button" aria-label="Go back" title="Back" onClick={() => navigate(-1)}>
+                <span aria-hidden="true">←</span>
+              </button>
+            )}
             <details className="console-account-menu" ref={accountMenu}>
               <summary className="console-account-trigger" aria-label="Open account menu">
                 <span className="user-avatar">

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
 import Layout, { Protected } from "./components/Layout";
 import { isDesktopApp } from "./platform";
@@ -34,15 +34,18 @@ import PortalProfile from "./pages/portal/Profile";
 
 function HomeRedirect() {
   const { user, church, loading } = useAuth();
+  const { pathname } = useLocation();
+  // "/" has no sidebar; send people to /dashboard, which is rendered inside the layout.
+  const dashboard = pathname === "/" ? <Navigate to="/dashboard" replace /> : <Dashboard />;
   if (loading) return <div className="loading-screen">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role === "member") return <Navigate to="/portal" replace />;
   if (user.role === "system_admin") {
     if (!church) return <Navigate to="/console" replace />;
-    return <Dashboard />;
+    return dashboard;
   }
   if (!church) return <Navigate to="/setup" replace />;
-  return <Dashboard />;
+  return dashboard;
 }
 
 function WebsiteRoutes() {

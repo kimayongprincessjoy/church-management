@@ -223,6 +223,17 @@ export default function Layout({ children }: { children?: React.ReactNode }) {
                 <span />
               </span>
             </button>
+            {location.pathname !== "/dashboard" && (
+              <button
+                className="sidebar-toggle back-button"
+                type="button"
+                onClick={() => navigate(-1)}
+                aria-label="Go back"
+                title="Back"
+              >
+                <span aria-hidden="true">←</span>
+              </button>
+            )}
             <form className="search-bar" onSubmit={handleSearch}>
               <input
                 type="text"
