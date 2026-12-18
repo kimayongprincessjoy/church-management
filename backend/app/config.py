@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
 
+    # Optional one-time bootstrap: creates the first system admin at startup
+    # if (and only if) no system admin exists yet. Remove after first login.
+    first_admin_username: str = ""
+    first_admin_password: str = ""
+    first_admin_email: str = ""
+    first_admin_full_name: str = "System Administrator"
+
     # Public base URL used in QR payloads (e.g. https://cms.example.org)
     public_base_url: str = "http://localhost:5173"
 

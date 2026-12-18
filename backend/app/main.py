@@ -34,10 +34,40 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     _migrate_columns()
     logger.info("Database tables ensured")
+    bootstrap_system_admin()
 
     yield
 
     logger.info("Church Management API shutting down")
+
+
+def bootstrap_system_admin():
+    """Create the first system admin from FIRST_ADMIN_* settings when none exists."""
+    from .core.security import hash_password
+    from .database import SessionLocal
+    from .models import User, UserRole
+
+    username = settings.first_admin_username.strip()
+    password = settings.first_admin_password
+    if not username or not password:
+        return
+    if len(password) < 8:
+        logger.warning("FIRST_ADMIN_PASSWORD must be at least 8 characters; skipping bootstrap")
+        return
+    with SessionLocal() as db:
+        if db.query(User).filter(User.role == UserRole.SYSTEM_ADMIN).first():
+            return
+        email = settings.first_admin_email.strip() or f"{username}@example.invalid"
+        if db.query(User).filter((User.username == username) | (User.email == email)).first():
+            logger.warning("Bootstrap admin username or email already in use; skipping")
+            return
+        db.add(User(
+            church_id=None, username=username, email=email,
+            full_name=settings.first_admin_full_name,
+            hashed_password=hash_password(password), role=UserRole.SYSTEM_ADMIN,
+        ))
+        db.commit()
+        logger.info("Bootstrap system admin '%s' created", username)
 
 
 def _migrate_columns():
