@@ -21,6 +21,14 @@ api.interceptors.response.use(
   }
 );
 
+/** Uploaded files are served by the backend; in the desktop app that is a different origin than the page. */
+export function assetUrl<T extends string | null | undefined>(url: T): T | string {
+  if (!url || !url.startsWith("/")) return url;
+  const base = import.meta.env.VITE_API_BASE_URL;
+  if (!base || !/^https?:\/\//i.test(base)) return url;
+  return new URL(url, base).href;
+}
+
 export function errMsg(err: any, fallback = "Request failed"): string {
   const d = err?.response?.data?.detail;
   if (!d) return fallback;

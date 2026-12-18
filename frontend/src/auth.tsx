@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import api from "./api";
+import api, { assetUrl } from "./api";
 import { requestGoogleCode } from "./googleAuth";
 import type { Church, User } from "./types";
 
@@ -21,7 +21,9 @@ export interface GoogleSignup { email: string; full_name: string; signup_token: 
 const Ctx = createContext<AuthCtx>(null as unknown as AuthCtx);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setRawUser] = useState<User | null>(null);
+  const setUser = (u: User | null) =>
+    setRawUser(u && u.profile_photo_url ? { ...u, profile_photo_url: assetUrl(u.profile_photo_url) } : u);
   const [church, setChurch] = useState<Church | null>(null);
   const [loading, setLoading] = useState(true);
 
